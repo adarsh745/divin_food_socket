@@ -8,11 +8,15 @@ import TransferCouponsList from "../pages/TransferCoupon List";
 import FacilityTransaction from "../pages/FacilityTransaction";
 import CouponRedeemedReport from "../pages/CouponRedeemedReport";
 import FacilityCenter from "../pages/FacilityCenter";
+import SponsorListPage from "../pages/SponsorListPage";
+import AdminDashboard from "../pages/AdminDashboard";
+
 export default function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<SponsorDashboard />} />
+        <Route path="/" element={<AdminDashboard />} />
+        <Route path="/admin-dashboard" element={<AdminDashboard />} />
         <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
         <Route path="/programme-center" element={<ProgrammeCenter />} />
         <Route path="/transfer-coupons" element={<TransferCoupons />} />
@@ -21,6 +25,7 @@ export default function AppRoutes() {
         <Route path="/facility-transaction" element={<FacilityTransaction />} />
         <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
         <Route path="/facility-center" element={<FacilityCenter />} />
+        <Route path="/sponsor-list" element={<SponsorListPage />} />
       </Route>
     </Routes>
   );

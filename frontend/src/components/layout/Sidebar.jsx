@@ -18,6 +18,12 @@ import { NavLink } from "react-router-dom";
 
 const sidebarMenus = [
   {
+    title: "Admin Dashboard",
+    path: "/admin-dashboard",
+    icon: LayoutDashboard,
+  },
+
+  {
     title: "Sponsor Dashboard",
     path: "/sponsor-dashboard",
     icon: LayoutDashboard,
@@ -104,20 +110,21 @@ const sidebarMenus = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose = () => {} }) {
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white">
+    <>
+      <aside className={`fixed top-0 left-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
 
-      {/* Logo */}
-      <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-          A
+        {/* Logo */}
+        <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5">
+          <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
+            A
+          </div>
+
+          <h2 className="text-3xl font-semibold tracking-wide">
+            Admin
+          </h2>
         </div>
-
-        <h2 className="text-3xl font-semibold tracking-wide">
-          Admin
-        </h2>
-      </div>
 
       {/* Menu */}
       <div
@@ -154,5 +161,14 @@ export default function Sidebar() {
         </button>
       </div>
     </aside>
+
+    {/* Mobile backdrop */}
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+    </>
   );
 }

@@ -1,15 +1,5 @@
-import { useState, useMemo } from "react";
-import Sidebar, { sidebarMenu } from "./sidebar";
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Link,
-  Outlet,
-  useLocation,
-  useNavigate,
-  useOutletContext,
-} from "react-router-dom";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   BarChart3,
@@ -18,15 +8,15 @@ import {
   Calendar,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   LineChart,
-  Menu,
   PieChart,
   Repeat,
   ShoppingCart,
   Ticket,
   User,
   UserCircle2,
-  X,
 } from "lucide-react";
 import {
   Area,
@@ -37,510 +27,472 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { DayPicker } from "react-day-picker";
-import "react-day-picker/dist/style.css";
 
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+const CAL_SIDEBAR  = '#691E0B';
+const CAL_ICON_BG  = '#FDE9D9';
+const CAL_BEIGE    = '#F5DDD4';
+const CAL_MUTED    = '#6B5750';
 
-/* ============================================================
-   DUMMY DATA
-   ============================================================ */
+function getDaysInMonth(y, m)    { return new Date(y, m + 1, 0).getDate(); }
+function getFirstDayOfWeek(y, m) { return new Date(y, m, 1).getDay(); }
+
+/* ─── Responsive helper ─────────────────────────────────────────────── */
+
+function useWindowWidth() {
+  const [width, setWidth] = useState(typeof window !== "undefined" ? window.innerWidth : 1280);
+  useEffect(() => {
+    const handler = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+  return width;
+}
+
+/* ─── Calendar Dropdown ─────────────────────────────────────────────── */
+
+function CalendarDropdown({ selected, onSelect, onClose, buttonRef }) {
+  const today = new Date();
+  const [viewYear,  setViewYear]  = useState(selected.getFullYear());
+  const [viewMonth, setViewMonth] = useState(selected.getMonth());
+  const [view,      setView]      = useState('days');
+  const [yearBase,  setYearBase]  = useState(Math.floor(selected.getFullYear() / 12) * 12);
+  const [dropPos,   setDropPos]   = useState({ top: 60, right: 16 });
+
+  useEffect(() => {
+    if (buttonRef?.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropPos({ top: rect.bottom + 8, right: Math.max(16, window.innerWidth - rect.right) });
+    }
+  }, [buttonRef]);
+
+  const daysInMonth  = getDaysInMonth(viewYear, viewMonth);
+  const firstWeekDay = getFirstDayOfWeek(viewYear, viewMonth);
+  const cells = [];
+  for (let i = 0; i < firstWeekDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const prevMonth = () => { if (viewMonth===0){setViewMonth(11);setViewYear(y=>y-1);}else setViewMonth(m=>m-1); };
+  const nextMonth = () => { if (viewMonth===11){setViewMonth(0);setViewYear(y=>y+1);}else setViewMonth(m=>m+1); };
+  const isSelected = d => d && selected.getDate()===d && selected.getMonth()===viewMonth && selected.getFullYear()===viewYear;
+  const isToday    = d => d && today.getDate()===d && today.getMonth()===viewMonth && today.getFullYear()===viewYear;
+
+  const btnBase = { background:'none', border:'none', cursor:'pointer', color:CAL_SIDEBAR, padding:4, borderRadius:8, display:'flex', alignItems:'center' };
+  const years   = Array.from({ length:12 }, (_, i) => yearBase + i);
+
+  return (
+    <div style={{ position:'fixed', top:dropPos.top, right:dropPos.right, zIndex:9999, backgroundColor:'#fff', border:`1.5px solid ${BRAND}`, borderRadius:16, boxShadow:'0 12px 40px rgba(105,30,11,0.18)', padding:16, width:Math.min(280, window.innerWidth - 32) }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
+        <button onClick={() => { if(view==='days') prevMonth(); else if(view==='years') setYearBase(y=>y-12); }} style={btnBase}><ChevronLeft size={18}/></button>
+        <div style={{ display:'flex', gap:4 }}>
+          <button onClick={() => setView(v=>v==='months'?'days':'months')} style={{ ...btnBase, fontWeight:700, fontSize:15, padding:'2px 8px', backgroundColor:view==='months'?CAL_ICON_BG:'transparent' }}>{MONTHS[viewMonth]}</button>
+          <button onClick={() => setView(v=>v==='years'?'days':'years')}   style={{ ...btnBase, fontWeight:700, fontSize:15, padding:'2px 8px', backgroundColor:view==='years'?CAL_ICON_BG:'transparent' }}>{viewYear}</button>
+        </div>
+        <button onClick={() => { if(view==='days') nextMonth(); else if(view==='years') setYearBase(y=>y+12); }} style={btnBase}><ChevronRight size={18}/></button>
+      </div>
+      {view==='months' && (
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:6, marginBottom:8 }}>
+          {MONTHS.map((m,i) => (
+            <button key={m} onClick={() => { setViewMonth(i); setView('days'); }}
+              style={{ border:'none', borderRadius:10, padding:'8px 4px', fontSize:13, fontWeight:viewMonth===i?700:400, cursor:'pointer', background:viewMonth===i?CAL_SIDEBAR:'transparent', color:viewMonth===i?'#fff':CAL_SIDEBAR }}
+              onMouseEnter={e=>{ if(viewMonth!==i) e.currentTarget.style.background=CAL_BEIGE; }}
+              onMouseLeave={e=>{ if(viewMonth!==i) e.currentTarget.style.background='transparent'; }}
+            >{m.slice(0,3)}</button>
+          ))}
+        </div>
+      )}
+      {view==='years' && (
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:6, marginBottom:8 }}>
+          {years.map(y => (
+            <button key={y} onClick={() => { setViewYear(y); setView('months'); }}
+              style={{ border:'none', borderRadius:10, padding:'8px 4px', fontSize:13, fontWeight:viewYear===y?700:400, cursor:'pointer', background:viewYear===y?CAL_SIDEBAR:'transparent', color:viewYear===y?'#fff':CAL_SIDEBAR }}
+              onMouseEnter={e=>{ if(viewYear!==y) e.currentTarget.style.background=CAL_BEIGE; }}
+              onMouseLeave={e=>{ if(viewYear!==y) e.currentTarget.style.background='transparent'; }}
+            >{y}</button>
+          ))}
+        </div>
+      )}
+      {view==='days' && (
+        <>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2, marginBottom:4 }}>
+            {DAYS.map(d => <div key={d} style={{ textAlign:'center', fontSize:11, fontWeight:600, color:CAL_MUTED, padding:'2px 0' }}>{d}</div>)}
+          </div>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2 }}>
+            {cells.map((d,i) => (
+              <button key={i} disabled={!d}
+                onClick={() => { if(d){ onSelect(new Date(viewYear,viewMonth,d)); onClose(); } }}
+                style={{ width:'100%', aspectRatio:'1', border:'none', borderRadius:8, cursor:d?'pointer':'default', fontSize:13, fontWeight:isSelected(d)?700:400, background:isSelected(d)?CAL_SIDEBAR:isToday(d)?CAL_ICON_BG:'transparent', color:isSelected(d)?'#fff':isToday(d)?BRAND:d?CAL_SIDEBAR:'transparent' }}
+                onMouseEnter={e=>{ if(d&&!isSelected(d)) e.currentTarget.style.background=CAL_BEIGE; }}
+                onMouseLeave={e=>{ if(d&&!isSelected(d)) e.currentTarget.style.background='transparent'; }}
+              >{d||''}</button>
+            ))}
+          </div>
+        </>
+      )}
+      <div style={{ marginTop:12, textAlign:'center' }}>
+        <button onClick={() => { onSelect(today); onClose(); }}
+          style={{ fontSize:12, fontWeight:600, color:BRAND, background:CAL_ICON_BG, border:'none', borderRadius:8, padding:'4px 14px', cursor:'pointer' }}
+        >Today</button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Constants ─────────────────────────────────────────────────────── */
+
+const BRAND     = "#C84A14";
+const BRAND_BG  = "#FEF2EC";
+
+/* ─── Data ──────────────────────────────────────────────────────────── */
 
 const statCardsData = [
-  { id: "programme-centers", value: 8, label: "Programme Centers", icon: Building2, path: "/programme-center" },
-  { id: "facility-centers", value: 8, label: "Facility Centers", icon: Building, path: "/facility-center" },
-  { id: "users", value: 3947, label: "Users", icon: User, path: "/users" },
-  { id: "coupons-available", value: 29772, label: "Coupons Available", icon: PieChart, path: "/coupons-available" },
-  { id: "coupons-used", value: 23230, label: "Coupons Used", icon: BarChart3, path: "/coupons-used" },
-  { id: "coupons-used-today", value: 0, label: "Coupons Used Today", icon: CalendarDays, path: "/coupons-used-today" },
-  { id: "foodbank-coupon", value: 18760, label: "Foodbank Coupon", icon: Ticket, path: "/foodbank-coupon" },
-  { id: "sponsor-coupons", value: 11012, label: "Sponsor Coupons", icon: UserCircle2, path: "/sponsor-coupons" },
+  { id: "programme-centers",  value: 8,     label: "Pragramme Centers",   icon: Building2,    path: "/programme-center"    },
+  { id: "facility-centers",   value: 8,     label: "Facility Centers",    icon: Building,     path: "/facility-center"     },
+  { id: "users",              value: 3947,  label: "Users",               icon: User,         path: "/users"               },
+  { id: "coupons-available",  value: 29772, label: "Coupons Available",   icon: PieChart,     path: "/coupons-available"   },
+  { id: "coupons-used",       value: 23230, label: "Coupons Used",        icon: BarChart3,    path: "/coupons-used"        },
+  { id: "coupons-used-today", value: 0,     label: "Coupons Used Today",  icon: CalendarDays, path: "/coupons-used-today"  },
+  { id: "foodbank-coupon",    value: 18760, label: "Foodbank Coupon",     icon: Ticket,       path: "/foodbank-coupon"     },
+  { id: "sponsor-coupons",    value: 11012, label: "Sponsor Coupons",     icon: UserCircle2,  path: "/sponsor-coupons"     },
 ];
 
 const quickActionsData = [
-  { id: "coupon-purchase", label: "Coupon Purchase", icon: ShoppingCart },
-  { id: "transfer-coupons", label: "Transfer Coupons", icon: Repeat },
-  { id: "add-facility", label: "Add Facility", icon: Building2 },
-  { id: "view-reports", label: "View Reports", icon: LineChart },
+  { id: "coupon-purchase",   label: "Coupon Purchase",  icon: ShoppingCart, path: "/transfer-coupons"       },
+  { id: "transfer-coupons",  label: "Transfer Coupons", icon: Repeat,       path: "/transfer-coupons-list"  },
+  { id: "add-facility",      label: "Add Facility",     icon: Building2,    path: "/facility-center"        },
+  { id: "view-reports",      label: "View Reports",     icon: LineChart,    path: "/reports/coupon-purchased"},
 ];
 
-const standalonePageTitles = {
-  "/users": "Users",
-  "/coupons-available": "Coupons Available",
-  "/coupons-used": "Coupons Used",
-  "/coupons-used-today": "Coupons Used Today",
-  "/foodbank-coupon": "Foodbank Coupon",
-  "/sponsor-coupons": "Sponsor Coupons",
-};
+function fmt(n) { return n.toLocaleString(); }
 
-function formatNumber(value) {
-  return value.toLocaleString();
-}
+/* ─── Chart Data ────────────────────────────────────────────────────── */
 
-/* ============================================================
-   DYNAMIC CHART DATA GENERATOR
-   ============================================================ */
-
-function generateCouponOverviewData(selectedDate) {
-  const year = selectedDate.getFullYear();
-  const month = selectedDate.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthName = selectedDate.toLocaleDateString("en-US", { month: "short" });
-
-  const sampleDays = [1, 3, 6, 8, 11, 13, 16, 18, 21, 23, 24, 27, 29, 31];
-
-  return sampleDays
-    .filter((day) => day <= daysInMonth)
-    .map((day) => {
-      const seed = (day * 37 + month * 13 + year) % 100;
+function generateChartData(date) {
+  const year  = date.getFullYear();
+  const month = date.getMonth();
+  const days  = new Date(year, month + 1, 0).getDate();
+  const mName = date.toLocaleDateString("en-US", { month: "short" });
+  return [1,3,6,8,11,13,16,18,21,23,24,27,29,31]
+    .filter(d => d <= days)
+    .map(d => {
+      const seed    = (d * 37 + month * 13 + year) % 100;
       const coupons = 8000 + seed * 320;
-      return { date: `${monthName} ${day}`, coupons };
+      return { date: `${mName} ${d}`, coupons };
     });
 }
 
-/* ============================================================
-   DATE PICKER
-   ============================================================ */
+/* ─── Date Picker ───────────────────────────────────────────────────── */
 
-function DatePicker({ selectedDate, onChange }) {
-  const [isOpen, setIsOpen] = useState(false);
+function DatePickerBtn({ selectedDate, onChange, isMobile }) {
+  const [showCal, setShowCal] = useState(false);
+  const calRef    = useRef(null);
+  const btnRef    = useRef(null);
+  const dateLabel = selectedDate.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+
+  useEffect(() => {
+    const handler = e => { if (calRef.current && !calRef.current.contains(e.target)) setShowCal(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   return (
-    <div className="relative">
+    <div style={{ position:'relative', flexShrink:0, width: isMobile ? '100%' : 'auto' }} ref={calRef}>
       <button
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 self-start rounded-xl border border-[#E7E5E4] bg-white px-3.5 py-2 shadow-sm transition-shadow hover:shadow-md"
+        ref={btnRef}
+        onClick={() => setShowCal(v => !v)}
+        style={{
+          display:'flex', alignItems:'center', gap:8,
+          padding: isMobile ? '10px 14px' : '8px 16px',
+          borderRadius:12, fontSize:14, fontWeight:500,
+          border:`1.5px solid ${CAL_SIDEBAR}`, backgroundColor:'#fff', color:CAL_SIDEBAR,
+          cursor:'pointer', whiteSpace:'nowrap', transition:'background 200ms',
+          width: isMobile ? '100%' : 'auto', justifyContent: isMobile ? 'space-between' : 'flex-start',
+        }}
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = CAL_ICON_BG}
+        onMouseLeave={e => e.currentTarget.style.backgroundColor = '#fff'}
       >
-        <Calendar size={16} className="text-[#D35219]" />
-        <span className="text-[14px] font-medium text-[#2D2D2D]">
-          {selectedDate.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+        <span style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <Calendar size={15} style={{ color:CAL_SIDEBAR, flexShrink:0 }}/>
+          <span>{dateLabel}</span>
         </span>
-        <ChevronDown size={15} className="text-[#6B7280]" />
+        <ChevronDown size={13} style={{ color:CAL_SIDEBAR, transform:showCal?'rotate(180deg)':'rotate(0)', transition:'transform 200ms', flexShrink:0 }}/>
       </button>
-
-      {isOpen && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2 rounded-2xl border border-[#E7E5E4] bg-white p-2 shadow-xl [--rdp-accent-color:#D35219] [--rdp-background-color:#F6944B]">
-            <DayPicker
-              mode="single"
-              selected={selectedDate}
-              onSelect={(date) => {
-                if (date) {
-                  onChange(date);
-                  setIsOpen(false);
-                }
-              }}
-              captionLayout="dropdown"
-              startMonth={new Date(2000, 0)}
-              endMonth={new Date(2035, 11)}
-              className="[--rdp-dropdown-gap:0.375rem]"
-              classNames={{
-                dropdowns: "flex items-center gap-1.5",
-                month_caption: "flex items-center justify-center px-1 pb-2",
-              }}
-              styles={{
-                select: {
-                  color: "#D35219",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  border: "1px solid #E7E5E4",
-                  borderRadius: "8px",
-                  padding: "4px 6px",
-                  backgroundColor: "#FCFAF8",
-                },
-              }}
-            />
-          </div>
-        </>
+      {showCal && (
+        <CalendarDropdown selected={selectedDate} onSelect={d => { onChange(d); setShowCal(false); }} onClose={() => setShowCal(false)} buttonRef={btnRef} />
       )}
     </div>
   );
 }
 
-/* ============================================================
-   HEADER
-   ============================================================ */
+/* ─── Stat Card ─────────────────────────────────────────────────────── */
 
-function Header({ title, subtitle, selectedDate, onDateChange, onMobileMenuClick }) {
+function StatCard({ value, label, icon: Icon, isMobile }) {
   return (
-    <div className="mb-3 flex flex-shrink-0 flex-col gap-3 md:flex-row md:items-center md:justify-between lg:mb-4">
-      <div className="flex items-center gap-3">
-        <button onClick={onMobileMenuClick} className="text-[#2D2D2D] md:hidden">
-          <Menu size={24} />
-        </button>
-        <div>
-          <h1 className="text-[24px] font-bold leading-tight text-[#D35219] sm:text-[28px] lg:text-[32px]">
-            {title}
-          </h1>
-          {subtitle && <p className="mt-0.5 text-[13px] text-[#6B7280]">{subtitle}</p>}
-          <div className="mt-2 h-1 w-10 rounded-full bg-[#D35219]" />
-        </div>
-      </div>
+    <div
+      style={{
+        background: "#fff",
+        borderRadius: 12,
+        border: "1px solid #e5e7eb",
+        boxShadow: "0 1px 6px rgba(0,0,0,0.06)",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        cursor: "pointer",
+        transition: "transform 0.2s, box-shadow 0.2s",
+      }}
+      onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 6px 20px rgba(200,74,20,0.12)"; }}
+      onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 1px 6px rgba(0,0,0,0.06)"; }}
+    >
+      {/* Top accent bar */}
+      <div style={{ height: 5, background: BRAND }} />
 
-      <DatePicker selectedDate={selectedDate} onChange={onDateChange} />
-    </div>
-  );
-}
-
-/* ============================================================
-   STAT CARDS
-   ============================================================ */
-
-function StatCard({ value, label, icon: Icon }) {
-  return (
-    <div className="relative flex flex-col overflow-hidden rounded-[14px] border border-[#E7E5E4] bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer">
-      <div className="h-1.5 bg-[#D35219]" />
-      <div className="flex flex-1 flex-col p-3.5 lg:p-4">
-        <div className="flex items-start justify-between gap-2">
-          <span className="text-[24px] font-bold leading-none text-[#D35219] lg:text-[28px]">
-            {formatNumber(value)}
+      <div style={{ padding: isMobile ? "12px 14px" : "14px 16px 14px 16px", flex: 1, display: "flex", flexDirection: "column" }}>
+        {/* Value + Icon row */}
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, color: BRAND, lineHeight: 1.1 }}>
+            {fmt(value)}
           </span>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F6944B]/20 lg:h-10 lg:w-10">
-            <Icon size={18} className="text-[#D35219]" />
+          <div style={{
+            width: isMobile ? 32 : 38, height: isMobile ? 32 : 38, borderRadius: "50%",
+            background: BRAND_BG,
+            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+          }}>
+            <Icon size={isMobile ? 14 : 17} style={{ color: BRAND }} />
           </div>
         </div>
-        <h3 className="mt-2 text-[13px] font-semibold text-[#2D2D2D] lg:text-[14px]">{label}</h3>
-        <div className="mt-auto flex items-center gap-1 pt-2 text-[12px] font-medium text-[#D35219]">
+
+        {/* Label */}
+        <p style={{ margin: "8px 0 0 0", fontSize: isMobile ? 12 : 13, fontWeight: 600, color: "#374151" }}>
+          {label}
+        </p>
+
+        {/* View details */}
+        <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 500, color: BRAND }}>
           View details
-          <ArrowRight size={12} />
+          <ArrowRight size={11} />
         </div>
       </div>
     </div>
   );
 }
 
-function StatCardsGrid() {
-  return (
-    <div className="mb-3 grid flex-shrink-0 grid-cols-2 gap-3 sm:grid-cols-2 lg:mb-4 lg:grid-cols-4 lg:gap-4">
-      {statCardsData.map((card) => (
-        <StatCard
-          key={card.id}
-          value={card.value}
-          label={card.label}
-          icon={card.icon}
-          path={card.path}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* ============================================================
-   CHART
-   ============================================================ */
+/* ─── Chart Tooltip ─────────────────────────────────────────────────── */
 
 function CustomTooltip({ active, payload, label }) {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 shadow-md">
-        <p className="text-[12px] font-medium text-[#6B7280]">{label}</p>
-        <div className="mt-1 flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-[#D35219]" />
-          <span className="text-[13px] font-semibold text-[#2D2D2D]">
-            {payload[0].value.toLocaleString()}
-          </span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-}
-
-function CouponOverviewChart({ selectedDate }) {
-  const couponOverviewData = useMemo(() => generateCouponOverviewData(selectedDate), [
-    selectedDate.getFullYear(),
-    selectedDate.getMonth(),
-  ]);
-
-  const monthLabel = selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-
+  if (!active || !payload?.length) return null;
   return (
-    <div className="flex h-[280px] flex-col rounded-[18px] border border-[#E7E5E4] bg-white p-4 shadow-[0_10px_30px_rgba(105,30,11,0.06)] md:h-auto md:min-h-0 md:flex-1 lg:p-5">
-      <div className="mb-2 flex flex-shrink-0 items-center justify-between">
-        <h2 className="text-[15px] font-semibold text-[#2D2D2D] lg:text-[16px]">Coupon Overview</h2>
-        <span className="text-[12px] font-medium text-[#6B7280]">{monthLabel}</span>
-      </div>
-      <div className="min-h-0 flex-1">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={couponOverviewData}>
-            <defs>
-              <linearGradient id="couponGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#D35219" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#D35219" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke="#E7E5E4" strokeDasharray="3 3" />
-            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#6B7280" }} />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 11, fill: "#6B7280" }}
-              tickFormatter={(value) => `${value / 1000}k`}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Area type="natural" dataKey="coupons" stroke="#D35219" strokeWidth={2.5} fill="url(#couponGradient)" />
-          </AreaChart>
-        </ResponsiveContainer>
+    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, padding: "8px 12px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+      <p style={{ margin: 0, fontSize: 11, color: "#6b7280" }}>{label}</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: BRAND, display: "inline-block" }} />
+        <span style={{ fontSize: 13, fontWeight: 600, color: "#1e293b" }}>{payload[0].value.toLocaleString()}</span>
       </div>
     </div>
   );
 }
 
-/* ============================================================
-   QUICK ACTIONS
-   ============================================================ */
+/* ─── Quick Action Button ───────────────────────────────────────────── */
 
-function QuickActionCard({ icon: Icon, label, onClick }) {
+function QuickActionBtn({ icon: Icon, label, onClick, isMobile }) {
   return (
     <button
       onClick={onClick}
-      className="flex h-full min-h-[56px] items-center gap-2.5 rounded-[14px] border border-[#E7E5E4] bg-[#FCFAF8] px-3.5 py-3 text-left shadow-[0_8px_24px_rgba(105,30,11,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-[#D35219] hover:bg-[#F6944B]/10 hover:shadow-[0_12px_30px_rgba(211,82,25,0.12)] lg:min-h-[64px]"
+      style={{
+        display: "flex", alignItems: "center", gap: 10,
+        padding: isMobile ? "12px 14px" : "14px 16px", borderRadius: 12,
+        border: "1px solid #e5e7eb", background: "#fafaf9",
+        cursor: "pointer", textAlign: "left", width: "100%",
+        transition: "all 0.2s",
+      }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = BRAND; e.currentTarget.style.background = BRAND_BG; e.currentTarget.style.transform = "translateY(-2px)"; }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = "#e5e7eb"; e.currentTarget.style.background = "#fafaf9"; e.currentTarget.style.transform = "translateY(0)"; }}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6944B]/20 lg:h-10 lg:w-10">
-        <Icon size={16} className="text-[#D35219]" />
+      <div style={{ width: isMobile ? 32 : 36, height: isMobile ? 32 : 36, borderRadius: 10, background: BRAND_BG, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Icon size={isMobile ? 14 : 16} style={{ color: BRAND }} />
       </div>
-      <span className="text-[13px] font-semibold leading-tight text-[#2D2D2D] lg:text-[14px]">
-        {label}
-      </span>
+      <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 600, color: "#374151" }}>{label}</span>
     </button>
   );
 }
 
-function QuickActions() {
+/* ─── Main Page ─────────────────────────────────────────────────────── */
+
+export default function DashboardPage() {
+  const [selectedDate, setSelectedDate] = useState(new Date(2025, 4, 24)); // May 24 2025
+  const navigate = useNavigate();
+  const width = useWindowWidth();
+
+  const isMobile = width < 640;
+  const isTablet = width >= 640 && width < 1024;
+
+  const chartData  = useMemo(() => generateChartData(selectedDate), [selectedDate.getFullYear(), selectedDate.getMonth()]);
+  const monthLabel = selectedDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+  // Stat cards: 2 cols mobile/tablet, 4 cols desktop
+  const statColumns = isMobile ? "repeat(2, 1fr)" : isTablet ? "repeat(2, 1fr)" : "repeat(4, 1fr)";
+
+  // Quick actions: 1 col on very small screens, 2 cols otherwise
+  const quickActionColumns = isMobile ? "1fr" : "1fr 1fr";
+
+  // IMPORTANT: fixed pixel height for the chart on mobile/tablet, since
+  // ResponsiveContainer cannot resolve a percentage height when its
+  // flex-column ancestor has no explicit height (this was why the chart
+  // disappeared once the layout switched to column/stacked mode).
+  const chartWrapperHeight = isMobile ? 240 : isTablet ? 280 : undefined;
+
   return (
-    <div className="flex w-full flex-col rounded-[18px] border border-[#E7E5E4] bg-white p-4 shadow-[0_10px_30px_rgba(105,30,11,0.06)] lg:w-[320px] lg:flex-none lg:p-5 xl:w-[360px]">
-      <div className="mb-3 flex-shrink-0">
-        <h2 className="text-[15px] font-semibold text-[#2D2D2D] lg:text-[16px]">Quick Actions</h2>
-        <p className="mt-0.5 text-[12px] text-[#6B7280]">Common tasks for daily admin work</p>
+    <div style={{
+      fontFamily: "'Inter','Segoe UI',system-ui,sans-serif",
+      padding: isMobile ? "16px 12px" : isTablet ? "18px 18px" : "20px 24px",
+      minHeight: "100%",
+    }}>
+
+      {/* ── Page Header ── */}
+      <div style={{
+        display: "flex",
+        alignItems: isMobile ? "stretch" : "flex-start",
+        justifyContent: "space-between",
+        flexDirection: isMobile ? "column" : "row",
+        flexWrap: "wrap", gap: 12, marginBottom: 20,
+      }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: isMobile ? 22 : 30, fontWeight: 700, color: BRAND, lineHeight: 1.2 }}>
+            Dashboard
+          </h1>
+          <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#6b7280" }}>
+            Welcome back, Admin! Here's what's happening today.
+          </p>
+          <div style={{ marginTop: 8, height: 4, width: 40, borderRadius: 99, background: BRAND }} />
+        </div>
+        <DatePickerBtn selectedDate={selectedDate} onChange={setSelectedDate} isMobile={isMobile} />
       </div>
 
-      <div className="grid flex-1 grid-cols-2 items-stretch gap-2.5 lg:grid-cols-1 lg:gap-3 xl:grid-cols-2">
-        {quickActionsData.map((action) => (
-          <QuickActionCard
-            key={action.id}
-            icon={action.icon}
-            label={action.label}
-            onClick={() => console.log(`${action.label} clicked`)}
-          />
+      {/* ── Stat Cards ── */}
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: statColumns,
+        gap: isMobile ? 10 : 14,
+        marginBottom: 20,
+      }}>
+        {statCardsData.map(card => (
+          <StatCard key={card.id} value={card.value} label={card.label} icon={card.icon} isMobile={isMobile} />
         ))}
       </div>
-    </div>
-  );
-}
 
-/* ============================================================
-   MODALS
-   ============================================================ */
+      {/* ── Bottom Row: Chart + Quick Actions ── */}
+      <div style={{
+        display: "flex",
+        flexDirection: isMobile || isTablet ? "column" : "row",
+        gap: 16,
+        flexWrap: "wrap",
+        alignItems: "stretch",
+      }}>
 
-function ConfirmModal({ title, message, confirmLabel, onCancel, onConfirm, danger }) {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="text-[20px] font-bold text-[#2D2D2D]">{title}</h3>
-        <p className="mt-2 text-[14px] text-[#6B7280]">{message}</p>
+        {/* Chart */}
+        <div style={{
+          flex: isMobile || isTablet ? "1 1 auto" : "1 1 400px",
+          width: "100%",
+          background: "#fff",
+          borderRadius: 14,
+          border: "1px solid #e5e7eb",
+          padding: isMobile ? "14px 14px" : "18px 20px",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
+          minHeight: isMobile ? 300 : isTablet ? 340 : 300,
+          display: "flex",
+          flexDirection: "column",
+          boxSizing: "border-box",
+        }}>
+          <div style={{
+            display: "flex",
+            alignItems: isMobile ? "flex-start" : "center",
+            flexDirection: isMobile ? "column" : "row",
+            gap: isMobile ? 4 : 0,
+            justifyContent: "space-between",
+            marginBottom: 14,
+          }}>
+            <h2 style={{ margin: 0, fontSize: isMobile ? 14 : 15, fontWeight: 600, color: "#1e293b" }}>Coupon Overview</h2>
+            <span style={{ fontSize: 12, color: "#9ca3af" }}>{monthLabel}</span>
+          </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            onClick={onCancel}
-            className="rounded-xl border border-[#E7E5E4] px-4 py-2.5 text-[14px] font-medium text-[#2D2D2D] transition-colors hover:bg-[#F8F3F0]"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            className={`rounded-xl px-4 py-2.5 text-[14px] font-medium text-white transition-colors ${
-              danger ? "bg-[#DC2626] hover:bg-red-700" : "bg-[#D35219] hover:bg-[#F6944B]"
-            }`}
-          >
-            {confirmLabel}
-          </button>
+          {/*
+            Chart wrapper: on desktop we keep flex:1 (parent has a real
+            height because the row is height:stretch). On mobile/tablet,
+            where the layout stacks into a column, we give an explicit
+            pixel height so ResponsiveContainer has something concrete
+            to measure against — otherwise it renders at 0 height.
+          */}
+          <div style={
+            chartWrapperHeight
+              ? { height: chartWrapperHeight, width: "100%" }
+              : { flex: 1, minHeight: 240, width: "100%" }
+          }>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 4, right: 4, left: isMobile ? -20 : -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="couponGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor={BRAND} stopOpacity={0.30} />
+                    <stop offset="100%" stopColor={BRAND} stopOpacity={0}    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="#f0f0f0" strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="date"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: isMobile ? 9 : 10, fill: "#9ca3af" }}
+                  interval={isMobile ? 1 : 0}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: isMobile ? 9 : 10, fill: "#9ca3af" }}
+                  tickFormatter={v => `${v/1000}k`}
+                  width={isMobile ? 30 : 40}
+                />
+                <Tooltip content={<CustomTooltip />} />
+                <Area type="natural" dataKey="coupons" stroke={BRAND} strokeWidth={2} fill="url(#couponGrad)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div style={{
+          flex: isMobile || isTablet ? "1 1 auto" : "0 1 340px",
+          width: "100%",
+          background: "#fff",
+          borderRadius: 14,
+          border: "1px solid #e5e7eb",
+          padding: isMobile ? "14px 14px" : "18px 20px",
+          boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
+          display: "flex",
+          flexDirection: "column",
+          boxSizing: "border-box",
+        }}>
+          <div style={{ marginBottom: 16 }}>
+            <h2 style={{ margin: 0, fontSize: isMobile ? 14 : 15, fontWeight: 600, color: "#1e293b" }}>Quick Actions</h2>
+          </div>
+
+          {/* 2×2 grid (1 col on mobile) */}
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: quickActionColumns,
+            gap: 10,
+            flex: 1,
+          }}>
+            {quickActionsData.map(action => (
+              <QuickActionBtn
+                key={action.id}
+                icon={action.icon}
+                label={action.label}
+                onClick={() => navigate(action.path)}
+                isMobile={isMobile}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
 }
-
-/* ============================================================
-   PAGES
-   ============================================================ */
-
-function DashboardPage() {
-  const { selectedDate, onDateChange, onMobileMenuClick } = useOutletContext();
-
-  return (
-    <div className="flex min-h-full flex-col md:h-full">
-      <Header
-        title="Dashboard"
-        subtitle="Welcome back, Admin! Here's what's happening today."
-        selectedDate={selectedDate}
-        onDateChange={onDateChange}
-        onMobileMenuClick={onMobileMenuClick}
-      />
-      <StatCardsGrid />
-      <div className="flex flex-col gap-3 md:min-h-0 md:flex-1 lg:flex-row lg:items-stretch lg:gap-4">
-        <CouponOverviewChart selectedDate={selectedDate} />
-        <QuickActions />
-      </div>
-    </div>
-  );
-}
-
-function PlaceholderPage({ title }) {
-  const { selectedDate, onDateChange, onMobileMenuClick } = useOutletContext();
-
-  return (
-    <div className="flex min-h-full flex-col">
-      <Header
-        title={title}
-        selectedDate={selectedDate}
-        onDateChange={onDateChange}
-        onMobileMenuClick={onMobileMenuClick}
-      />
-      <div className="rounded-2xl border border-dashed border-[#E7E5E4] bg-white/50 p-12 text-center text-[14px] text-[#6B7280]">
-        This page is under construction.
-      </div>
-    </div>
-  );
-}
-
-function LoginPage() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F3F0]">
-      <div className="w-full max-w-sm rounded-2xl border border-[#E7E5E4] bg-white p-8 text-center shadow-sm">
-        <h1 className="text-[28px] font-bold text-[#D35219]">Login</h1>
-        <p className="mt-2 text-[14px] text-[#6B7280]">This is a placeholder login page.</p>
-        <Link
-          to="/"
-          className="mt-6 inline-block rounded-xl bg-[#D35219] px-5 py-2.5 text-[14px] font-medium text-white hover:bg-[#F6944B]"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   SHARED LAYOUT (Sidebar + Header persist; Outlet swaps content)
-   ============================================================ */
-
-function DashboardLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(new Date());
-
-  const isDashboard = location.pathname === "/";
-  const matchedMenuItem = sidebarMenu.find((item) => item.path === location.pathname);
-  const activeId = matchedMenuItem ? matchedMenuItem.id : null;
-
-  const confirmLogout = () => {
-    setShowLogoutModal(false);
-    navigate("/login");
-  };
-
-  const confirmDelete = () => {
-    setShowDeleteModal(false);
-    navigate("/login");
-  };
-
-  return (
-    <div className="flex h-screen flex-col bg-[#F8F3F0] md:flex-row">
-      <Sidebar
-        activeId={activeId}
-        isMobileOpen={isMobileOpen}
-        onMobileClose={() => setIsMobileOpen(false)}
-      />
-
-      <main
-        className={`flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 lg:py-6 ${
-          isDashboard ? "md:h-screen md:overflow-hidden" : ""
-        }`}
-      >
-        <Outlet
-          context={{
-            selectedDate,
-            onDateChange: setSelectedDate,
-            onMobileMenuClick: () => setIsMobileOpen(true),
-          }}
-        />
-      </main>
-
-      {showLogoutModal && (
-        <ConfirmModal
-          title="Logout"
-          message="Are you sure you want to logout?"
-          confirmLabel="Logout"
-          onCancel={() => setShowLogoutModal(false)}
-          onConfirm={confirmLogout}
-        />
-      )}
-
-      {showDeleteModal && (
-        <ConfirmModal
-          title="Delete Account"
-          message="This action cannot be undone. Are you sure you want to delete your account?"
-          confirmLabel="Delete"
-          danger
-          onCancel={() => setShowDeleteModal(false)}
-          onConfirm={confirmDelete}
-        />
-      )}
-    </div>
-  );
-}
-
-/* ============================================================
-   ROOT APP
-   ============================================================ */
-
-const placeholderRoutes = [
-  "/programme-center",
-  "/transfer-coupons",
-  "/transfer-coupons-list",
-  "/sponsor-list",
-  "/sponsor-purchase",
-  "/reports",
-  "/sponsor-coupon-history",
-  "/facility-center",
-  "/facility-transaction",
-  "/constituencies",
-  "/temporary-data",
-  "/print-pass",
-  "/users",
-  "/coupons-available",
-  "/coupons-used",
-  "/coupons-used-today",
-  "/foodbank-coupon",
-  "/sponsor-coupons",
-];
-
-function getPlaceholderTitle(path) {
-  const menuMatch = sidebarMenu.find((item) => item.path === path);
-  if (menuMatch) return menuMatch.label;
-  return standalonePageTitles[path] || "Page";
-}
-
-function AdminDashboard() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route element={<DashboardLayout />}>
-          <Route path="/" element={<DashboardPage />} />
-          {placeholderRoutes.map((path) => (
-            <Route key={path} path={path} element={<PlaceholderPage title={getPlaceholderTitle(path)} />} />
-          ))}
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-export default AdminDashboard;

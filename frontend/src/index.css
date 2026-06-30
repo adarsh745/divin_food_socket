@@ -1,0 +1,19 @@
+@import "tailwindcss";
+/* Hide scrollbar */
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 0px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}

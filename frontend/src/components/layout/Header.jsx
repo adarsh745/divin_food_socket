@@ -2,17 +2,27 @@ import {
   Bell,
   Search,
   ChevronDown,
+  Menu,
 } from "lucide-react";
 
-export default function Header() {
+export default function Header({ toggleSidebar }) {
   return (
-    <header className="fixed top-0 left-64 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-50">
+    <header className="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-30 transition-all duration-300">
 
-      <div className="flex items-center justify-between h-full px-8">
+      <div className="flex items-center justify-between h-full px-4 sm:px-8">
 
         {/* Left */}
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
+
+          {/* Hamburger Menu on Mobile */}
+          <button
+            onClick={toggleSidebar}
+            className="lg:hidden text-gray-700 hover:text-[#D15A0A] p-1 rounded-md hover:bg-gray-100 cursor-pointer"
+            aria-label="Toggle sidebar"
+          >
+            <Menu size={24} />
+          </button>
 
           {/* Logo */}
 

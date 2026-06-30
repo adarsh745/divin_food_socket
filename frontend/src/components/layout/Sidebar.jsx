@@ -104,19 +104,30 @@ const sidebarMenus = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen, setIsOpen }) {
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white">
+    <aside className={`fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white z-50 transition-transform duration-300 transform lg:translate-x-0 ${
+      isOpen ? "translate-x-0" : "-translate-x-full"
+    }`}>
 
       {/* Logo */}
-      <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-          A
+      <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+        <div className="flex items-center gap-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
+            A
+          </div>
+          <h2 className="text-3xl font-semibold tracking-wide">
+            Admin
+          </h2>
         </div>
-
-        <h2 className="text-3xl font-semibold tracking-wide">
-          Admin
-        </h2>
+        {/* Close Button on Mobile */}
+        <button
+          onClick={() => setIsOpen(false)}
+          className="lg:hidden text-white hover:text-orange-300 cursor-pointer"
+          aria-label="Close menu"
+        >
+          <span className="text-2xl">&times;</span>
+        </button>
       </div>
 
       {/* Menu */}
@@ -127,6 +138,7 @@ export default function Sidebar() {
           <NavLink
             key={path}
             to={path}
+            onClick={() => setIsOpen(false)}
             className={({ isActive }) =>
               `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
               ${
@@ -148,7 +160,7 @@ export default function Sidebar() {
 
       {/* Logout */}
       <div className="border-t border-white/10 p-4">
-        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition">
+        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
           <LogOut size={20} />
           Logout
         </button>

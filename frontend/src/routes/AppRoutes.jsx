@@ -8,6 +8,7 @@ import TransferCouponsList from "../pages/TransferCoupon List";
 import FacilityTransaction from "../pages/FacilityTransaction";
 import CouponRedeemedReport from "../pages/CouponRedeemedReport";
 import FacilityCenter from "../pages/FacilityCenter";
+import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 export default function AppRoutes() {
   return (
     <Routes>
@@ -20,6 +21,7 @@ export default function AppRoutes() {
         <Route path="/pos-transaction" element={<POSTransactionReport />} />
         <Route path="/facility-transaction" element={<FacilityTransaction />} />
         <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
+        <Route path="/coupon-purchased" element={<CouponPurchasedReport />} />
         <Route path="/facility-center" element={<FacilityCenter />} />
       </Route>
     </Routes>

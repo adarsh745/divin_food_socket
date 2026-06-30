@@ -13,6 +13,7 @@ import {
   Trash2,
   LogOut,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -104,31 +105,42 @@ const sidebarMenus = [
   },
 ];
 
-export default function Sidebar({ isOpen, setIsOpen }) {
+export default function Sidebar({ isOpen, onClose }) {
   return (
-    <aside className={`fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white z-50 transition-transform duration-300 transform lg:translate-x-0 ${
-      isOpen ? "translate-x-0" : "-translate-x-full"
-    }`}>
+    <>
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden" 
+          onClick={onClose}
+        />
+      )}
 
-      {/* Logo */}
-      <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-        <div className="flex items-center gap-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-            A
+      {/* Sidebar Content */}
+      <aside 
+        className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 ease-in-out
+        ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+      >
+
+        {/* Logo */}
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
+              A
+            </div>
+            <h2 className="text-3xl font-semibold tracking-wide">
+              Admin
+            </h2>
           </div>
-          <h2 className="text-3xl font-semibold tracking-wide">
-            Admin
-          </h2>
+          
+          {/* Mobile Close Button */}
+          <button 
+            onClick={onClose} 
+            className="lg:hidden text-white/70 hover:text-white transition-colors"
+          >
+            <X size={24} />
+          </button>
         </div>
-        {/* Close Button on Mobile */}
-        <button
-          onClick={() => setIsOpen(false)}
-          className="lg:hidden text-white hover:text-orange-300 cursor-pointer"
-          aria-label="Close menu"
-        >
-          <span className="text-2xl">&times;</span>
-        </button>
-      </div>
 
       {/* Menu */}
       <div
@@ -141,10 +153,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
             onClick={() => setIsOpen(false)}
             className={({ isActive }) =>
               `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
-              ${
-                isActive
-                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                  : "border-l-4 border-transparent hover:bg-white/5"
+              ${isActive
+                ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                : "border-l-4 border-transparent hover:bg-white/5"
               }`
             }
           >
@@ -165,6 +176,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
           Logout
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

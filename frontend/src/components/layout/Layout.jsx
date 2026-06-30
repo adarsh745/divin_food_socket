@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { Outlet } from "react-router-dom";
@@ -16,11 +17,14 @@ export default function Layout() {
         />
       )}
 
-      <Sidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
+      {/* Sidebar — always visible on lg+, toggled on mobile/tablet */}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <Header toggleSidebar={() => setSidebarOpen(prev => !prev)} />
+      {/* Header — passes toggle handler for the hamburger button */}
+      <Header onMenuClick={() => setSidebarOpen(prev => !prev)} />
 
-      <main className="lg:ml-64 mt-16 min-h-screen p-4 sm:p-6 transition-all duration-300">
+      {/* Main content — offset by sidebar width only on large screens */}
+      <main className="lg:ml-64 mt-16 min-h-screen p-6">
         <Outlet />
       </main>
     </div>

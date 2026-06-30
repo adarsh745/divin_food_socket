@@ -5,39 +5,38 @@ import {
   Menu,
 } from "lucide-react";
 
-export default function Header({ toggleSidebar }) {
+export default function Header({ onMenuClick }) {
   return (
     <header className="fixed top-0 left-0 lg:left-64 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-30 transition-all duration-300">
 
-      <div className="flex items-center justify-between h-full px-4 sm:px-8">
+      <div className="flex items-center justify-between h-full px-4 lg:px-8">
 
         {/* Left */}
 
-        <div className="flex items-center gap-4 sm:gap-6">
-
-          {/* Hamburger Menu on Mobile */}
-          <button
-            onClick={toggleSidebar}
-            className="lg:hidden text-gray-700 hover:text-[#D15A0A] p-1 rounded-md hover:bg-gray-100 cursor-pointer"
-            aria-label="Toggle sidebar"
+        <div className="flex items-center gap-4 lg:gap-6">
+          
+          {/* Hamburger Menu - Mobile/Tablet Only */}
+          <button 
+            onClick={onMenuClick}
+            className="lg:hidden p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
           >
             <Menu size={24} />
           </button>
 
           {/* Logo */}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 lg:gap-3">
 
-            <div className="w-10 h-10 rounded-full bg-[#6A210B] text-white flex items-center justify-center font-bold">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-full bg-[#6A210B] text-white flex items-center justify-center font-bold text-sm lg:text-base">
               S
             </div>
 
-            <div>
-              <h1 className="text-[#D15A0A] font-bold text-xl">
+            <div className="hidden sm:block">
+              <h1 className="text-[#D15A0A] font-bold text-lg lg:text-xl leading-tight">
                 Shubhayatra
               </h1>
 
-              <span className="bg-orange-100 text-[#D15A0A] text-xs px-2 py-1 rounded">
+              <span className="bg-orange-100 text-[#D15A0A] text-[10px] lg:text-xs px-2 py-0.5 lg:py-1 rounded inline-block">
                 Admin Portal
               </span>
             </div>

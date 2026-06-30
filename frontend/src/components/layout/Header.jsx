@@ -2,17 +2,25 @@ import {
   Bell,
   Search,
   ChevronDown,
+  Menu,
 } from "lucide-react";
 
-export default function Header() {
+export default function Header({ setSidebarOpen }) {
   return (
-    <header className="fixed top-0 left-64 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-50">
+    <header className="fixed top-0 lg:left-64 left-0 right-0 h-16 bg-white border-b border-gray-200 shadow-sm z-30 transition-all duration-300">
 
-      <div className="flex items-center justify-between h-full px-8">
+      <div className="flex items-center justify-between h-full px-4 md:px-8">
 
         {/* Left */}
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 md:gap-6">
+
+          <button 
+            className="lg:hidden text-gray-700" 
+            onClick={() => setSidebarOpen && setSidebarOpen(prev => !prev)}
+          >
+            <Menu size={24} />
+          </button>
 
           {/* Logo */}
 
@@ -46,7 +54,7 @@ export default function Header() {
             <input
               type="text"
               placeholder="Search dashboard..."
-              className="w-[420px] rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-orange-400 focus:bg-white"
+              className="w-48 lg:w-64 xl:w-[420px] rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-orange-400 focus:bg-white transition-all"
             />
 
           </div>

@@ -13,6 +13,7 @@ import {
   Trash2,
   LogOut,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -104,19 +105,29 @@ const sidebarMenus = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen, setIsOpen }) {
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white">
+    <aside className={`fixed left-0 top-0 flex h-screen w-64 flex-col bg-[#6E220B] text-white z-50 transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
 
       {/* Logo */}
-      <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-          A
-        </div>
+      <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+        <div className="flex items-center gap-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
+            A
+          </div>
 
-        <h2 className="text-3xl font-semibold tracking-wide">
-          Admin
-        </h2>
+
+          <h2 className="text-3xl font-semibold tracking-wide">
+            Admin
+          </h2>
+        </div>
+        
+        <button 
+          className="lg:hidden p-1 hover:bg-white/10 rounded transition-colors"
+          onClick={() => setIsOpen && setIsOpen(false)}
+        >
+          <X size={24} className="text-white" />
+        </button>
       </div>
 
       {/* Menu */}

@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, 
@@ -99,17 +98,11 @@ export default function TransferCouponsList() {
   }, [totalPages, currentPage]);
 
   return (
-    <div className="h-screen bg-[#FAF0E6] flex flex-col font-sans antialiased text-gray-800 text-[14px] overflow-hidden">
-      {/* Top Navbar */}
-      
-
+    <div className="min-h-screen bg-[#FAF0E6] font-sans text-gray-800 text-[14px]">
       {/* Main workspace container */}
-      <div className="flex flex-1 pt-[48px] overflow-hidden">
-        {/* Fixed Left Sidebar */}
-        
-
+        <div className="flex flex-1 overflow-hidden">
         {/* Scrollable Content Area */}
-        <main className="flex-1 h-full overflow-y-auto px-4 md:px-6 py-5 md:pl-[255px] transition-all duration-300">
+       <main className="flex-1 h-full overflow-y-auto px-4 md:px-6 py-5 transition-all duration-300">
           <div className="w-full space-y-4 pb-8">
             
             {/* Header Row: Title & Breadcrumbs */}

@@ -9,11 +9,14 @@ export default function Layout() {
   return (
     <div className="bg-[#F8F4F1] min-h-screen">
 
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {/* Sidebar — always visible on lg+, toggled on mobile/tablet */}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <Header onMenuClick={() => setSidebarOpen((open) => !open)} />
+      {/* Header — passes toggle handler for the hamburger button */}
+      <Header onMenuClick={() => setSidebarOpen(prev => !prev)} />
 
-      <main className="lg:ml-64 mt-16 min-h-screen p-4 sm:p-6">
+      {/* Main content — offset by sidebar width only on large screens */}
+      <main className="lg:ml-64 mt-16 min-h-screen p-6">
         <Outlet />
       </main>
 

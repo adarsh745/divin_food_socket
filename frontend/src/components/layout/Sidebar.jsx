@@ -13,6 +13,7 @@ import {
   Trash2,
   LogOut,
   ChevronRight,
+  X,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -110,20 +111,41 @@ const sidebarMenus = [
   },
 ];
 
-export default function Sidebar({ open = false, onClose = () => {} }) {
+export default function Sidebar({ isOpen, onClose }) {
   return (
     <>
-      <aside className={`fixed top-0 left-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden" 
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar Content */}
+      <aside 
+        className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 ease-in-out
+        ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+      >
 
         {/* Logo */}
-        <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5">
-          <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-            A
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
+              A
+            </div>
+            <h2 className="text-3xl font-semibold tracking-wide">
+              Admin
+            </h2>
           </div>
-
-          <h2 className="text-3xl font-semibold tracking-wide">
-            Admin
-          </h2>
+          
+          {/* Mobile Close Button */}
+          <button 
+            onClick={onClose} 
+            className="lg:hidden text-white/70 hover:text-white transition-colors"
+          >
+            <X size={24} />
+          </button>
         </div>
 
       {/* Menu */}
@@ -136,10 +158,9 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             to={path}
             className={({ isActive }) =>
               `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
-              ${
-                isActive
-                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                  : "border-l-4 border-transparent hover:bg-white/5"
+              ${isActive
+                ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                : "border-l-4 border-transparent hover:bg-white/5"
               }`
             }
           >
@@ -160,15 +181,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           Logout
         </button>
       </div>
-    </aside>
-
-    {/* Mobile backdrop */}
-      {open && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      </aside>
     </>
   );
 }

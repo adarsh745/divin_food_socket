@@ -8,14 +8,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="bg-[#F8F4F1] min-h-screen relative overflow-x-hidden">
-      {/* Sidebar overlay backdrop for mobile */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden transition-opacity duration-300"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+    <div className="bg-[#F8F4F1] min-h-screen">
 
       {/* Sidebar — always visible on lg+, toggled on mobile/tablet */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
@@ -27,6 +20,14 @@ export default function Layout() {
       <main className="lg:ml-64 mt-16 min-h-screen p-6">
         <Outlet />
       </main>
+
+      {/* Overlay for mobile sidebar */}
+      {sidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
     </div>
   );
 }

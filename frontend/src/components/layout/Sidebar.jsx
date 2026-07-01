@@ -19,6 +19,12 @@ import { NavLink } from "react-router-dom";
 
 const sidebarMenus = [
   {
+    title: "Admin Dashboard",
+    path: "/admin-dashboard",
+    icon: LayoutDashboard,
+  },
+
+  {
     title: "Sponsor Dashboard",
     path: "/sponsor-dashboard",
     icon: LayoutDashboard,

@@ -17,6 +17,8 @@ import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
+import Logout from "../pages/Logout";
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -38,6 +40,7 @@ export default function AppRoutes() {
         <Route path="/coupon-purchased" element={<CouponPurchasedReport />} />
         <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />
         <Route path="/transfer-coupon-sponsor" element={<TransferCouponSponsor />} />
+        <Route path="/logout" element={<Logout />} />
       </Route>
     </Routes>
   );

@@ -7,7 +7,7 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="bg-[#F8F4F1]">
+    <div className="bg-[#F8F4F1] min-h-screen">
 
       {/* Sidebar — always visible on lg+, toggled on mobile/tablet */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />

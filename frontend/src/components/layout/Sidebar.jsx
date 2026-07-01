@@ -81,7 +81,7 @@ const sidebarMenus = [
   },
   {
     title: "Sponsor Coupon History",
-    path: "/history",
+    path: "/sponsor-coupon-history",
     icon: History,
   },
   {

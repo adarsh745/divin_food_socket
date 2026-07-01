@@ -76,7 +76,7 @@ const sidebarMenus = [
   },
   {
     title: "Sponsor Coupon History",
-    path: "/history",
+    path: "/sponsor-coupon-history",
     icon: History,
   },
   {
@@ -156,7 +156,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             key={path}
             to={path}
-            onClick={() => setIsOpen(false)}
+            onClick={onClose}
             className={({ isActive }) =>
               `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
               ${isActive

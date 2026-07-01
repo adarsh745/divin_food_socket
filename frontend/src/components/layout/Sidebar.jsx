@@ -156,6 +156,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <NavLink
             key={path}
             to={path}
+            onClick={() => setIsOpen(false)}
             className={({ isActive }) =>
               `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
               ${isActive
@@ -176,7 +177,7 @@ export default function Sidebar({ isOpen, onClose }) {
 
       {/* Logout */}
       <div className="border-t border-white/10 p-4">
-        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition">
+        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
           <LogOut size={20} />
           Logout
         </button>

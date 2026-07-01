@@ -160,10 +160,18 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
       {/* Logout */}
       <div className="border-t border-white/10 p-4">
-        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
+        <NavLink
+          to="/logout"
+          onClick={() => setIsOpen(false)}
+          className={({ isActive }) =>
+            `flex w-full items-center gap-4 px-2 py-2 transition cursor-pointer ${
+              isActive ? "text-orange-300" : "hover:text-orange-300"
+            }`
+          }
+        >
           <LogOut size={20} />
           Logout
-        </button>
+        </NavLink>
       </div>
     </aside>
   );

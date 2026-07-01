@@ -14,7 +14,7 @@ import DeleteAccount from "../pages/DeleteAccount";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
-
+import ConstituencyList from "../pages/ConstituencyList";
 export default function AppRoutes() {
   return (
     <Routes>
@@ -30,6 +30,7 @@ export default function AppRoutes() {
         <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
         <Route path="/facility-center" element={<FacilityCenter />} />
         <Route path="/sponsor-list" element={<SponsorListPage />} />
+        <Route path="/constituencies" element={<ConstituencyList />} />
         <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="/coupon-purchased" element={<CouponPurchasedReport />} />
         <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />

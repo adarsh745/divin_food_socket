@@ -10,6 +10,7 @@ import CouponRedeemedReport from "../pages/CouponRedeemedReport";
 import FacilityCenter from "../pages/FacilityCenter";
 import SponsorListPage from "../pages/SponsorListPage";
 import AdminDashboard from "../pages/AdminDashboard";
+import ConstituencyList from "../pages/ConstituencyList";
 
 export default function AppRoutes() {
   return (
@@ -26,6 +27,7 @@ export default function AppRoutes() {
         <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
         <Route path="/facility-center" element={<FacilityCenter />} />
         <Route path="/sponsor-list" element={<SponsorListPage />} />
+        <Route path="/constituencies" element={<ConstituencyList />} />
       </Route>
     </Routes>
   );

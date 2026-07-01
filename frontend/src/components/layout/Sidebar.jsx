@@ -45,6 +45,11 @@ const sidebarMenus = [
     icon: ArrowRightLeft,
   },
   {
+    title: "Transfer Coupon Sponsor",
+    path: "/transfer-coupon-sponsor",
+    icon: ArrowRightLeft,
+  },
+  {
     title: "Sponsor List",
     path: "/sponsor-list",
     icon: Users,
@@ -56,7 +61,7 @@ const sidebarMenus = [
   },
   {
     title: "Coupon Purchased",
-    path: "/coupon-purchased",
+    path: "/coupon-purchased-report",
     icon: ChevronRight,
   },
   {
@@ -116,14 +121,14 @@ export default function Sidebar({ isOpen, onClose }) {
     <>
       {/* Mobile Overlay */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden" 
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar Content */}
-      <aside 
+      <aside
         className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 ease-in-out
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
@@ -138,50 +143,50 @@ export default function Sidebar({ isOpen, onClose }) {
               Admin
             </h2>
           </div>
-          
+
           {/* Mobile Close Button */}
-          <button 
-            onClick={onClose} 
+          <button
+            onClick={onClose}
             className="lg:hidden text-white/70 hover:text-white transition-colors"
           >
             <X size={24} />
           </button>
         </div>
 
-      {/* Menu */}
-      <div
-        className="flex-1 overflow-y-auto py-4 sidebar-scroll"
-      >
-        {sidebarMenus.map(({ title, path, icon: Icon }) => (
-          <NavLink
-            key={path}
-            to={path}
-            onClick={onClose}
-            className={({ isActive }) =>
-              `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
+        {/* Menu */}
+        <div
+          className="flex-1 overflow-y-auto py-4 sidebar-scroll"
+        >
+          {sidebarMenus.map(({ title, path, icon: Icon }) => (
+            <NavLink
+              key={path}
+              to={path}
+              onClick={() => setIsOpen(false)}
+              className={({ isActive }) =>
+                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
               ${isActive
-                ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                : "border-l-4 border-transparent hover:bg-white/5"
-              }`
-            }
-          >
-            <Icon
-              size={20}
-              className="text-white/90 group-hover:text-orange-300"
-            />
+                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                  : "border-l-4 border-transparent hover:bg-white/5"
+                }`
+              }
+            >
+              <Icon
+                size={20}
+                className="text-white/90 group-hover:text-orange-300"
+              />
 
-            <span>{title}</span>
-          </NavLink>
-        ))}
-      </div>
+              <span>{title}</span>
+            </NavLink>
+          ))}
+        </div>
 
-      {/* Logout */}
-      <div className="border-t border-white/10 p-4">
-        <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
-          <LogOut size={20} />
-          Logout
-        </button>
-      </div>
+        {/* Logout */}
+        <div className="border-t border-white/10 p-4">
+          <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
+            <LogOut size={20} />
+            Logout
+          </button>
+        </div>
       </aside>
     </>
   );

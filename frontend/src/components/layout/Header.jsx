@@ -40,76 +40,41 @@ export default function Header({ onMenuClick }) {
                 Admin Portal
               </span>
             </div>
-
           </div>
-
-          {/* Search */}
-
-          <div className="relative hidden lg:block">
-
-            <Search
-              size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-
-            <input
-              type="text"
-              placeholder="Search dashboard..."
-              className="w-[420px] rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-orange-400 focus:bg-white"
-            />
-
-          </div>
-
         </div>
 
-        {/* Right */}
+        <div className="relative hidden lg:block flex-1 max-w-xl mx-6">
+          <Search
+            size={18}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            type="text"
+            placeholder="Search dashboard..."
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-11 pr-4 text-sm outline-none focus:border-orange-400 focus:bg-white"
+          />
+        </div>
 
-        <div className="flex items-center gap-6">
-
-          {/* Notification */}
-
-          <button className="relative">
-
-            <Bell
-              size={22}
-              className="text-gray-700"
-            />
-
+        <div className="flex items-center gap-4">
+          <button className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100">
+            <Bell size={22} />
             <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-orange-500"></span>
-
           </button>
 
-          {/* User */}
-
           <div className="flex items-center gap-3 cursor-pointer">
-
             <div className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center font-semibold">
               A
             </div>
 
             <div className="hidden md:block">
-
-              <h4 className="text-sm font-semibold">
-                Admin User
-              </h4>
-
-              <p className="text-xs text-gray-500">
-                Super Admin
-              </p>
-
+              <h4 className="text-sm font-semibold">Admin User</h4>
+              <p className="text-xs text-gray-500">Super Admin</p>
             </div>
 
-            <ChevronDown
-              size={18}
-              className="text-gray-500"
-            />
-
+            <ChevronDown size={18} className="text-gray-500" />
           </div>
-
         </div>
-
       </div>
-
     </header>
   );
 }

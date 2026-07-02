@@ -1,9 +1,8 @@
-
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, 
-  ChevronLeft, 
-  ChevronRight, 
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
   ChevronsUpDown,
   ChevronDown
 } from 'lucide-react';
@@ -54,7 +53,7 @@ export default function TransferCouponsList() {
     // Global Search
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase().trim();
-      result = result.filter(item => 
+      result = result.filter(item =>
         item.senderPilgrim.toLowerCase().includes(q) ||
         item.user.toLowerCase().includes(q) ||
         item.receiverPilgrim.toLowerCase().includes(q) ||
@@ -99,19 +98,13 @@ export default function TransferCouponsList() {
   }, [totalPages, currentPage]);
 
   return (
-    <div className="h-screen bg-[#FAF0E6] flex flex-col font-sans antialiased text-gray-800 text-[14px] overflow-hidden">
-      {/* Top Navbar */}
-      
-
+    <div className="min-h-screen bg-[#FAF0E6] font-sans text-gray-800 text-[14px]">
       {/* Main workspace container */}
-      <div className="flex flex-1 pt-[48px] overflow-hidden">
-        {/* Fixed Left Sidebar */}
-        
-
+      <div className="flex flex-1 overflow-hidden">
         {/* Scrollable Content Area */}
-        <main className="flex-1 h-full overflow-y-auto px-4 md:px-6 py-5 md:pl-[255px] transition-all duration-300">
+        <main className="flex-1 h-full overflow-y-auto px-4 md:px-6 py-5 transition-all duration-300">
           <div className="w-full space-y-4 pb-8">
-            
+
             {/* Header Row: Title & Breadcrumbs */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2">
               <div>
@@ -120,7 +113,7 @@ export default function TransferCouponsList() {
                 </h1>
                 <div className="h-[4px] w-[80px] bg-[#D35219] mt-3 rounded-full"></div>
               </div>
-              
+
               {/* Breadcrumb Navigation */}
               <div className="text-[13px] font-medium flex items-center gap-1.5 self-start md:self-center">
                 <span className="text-[#D35219] hover:underline cursor-pointer">Home</span>
@@ -131,7 +124,7 @@ export default function TransferCouponsList() {
 
             {/* Consolidated White Rounded Container */}
             <div className="bg-white rounded-2xl p-5 shadow-xs border border-gray-150 space-y-5">
-              
+
               {/* Top Row: Show Entries & Search */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 {/* Show entries select */}
@@ -176,14 +169,14 @@ export default function TransferCouponsList() {
               <div className="bg-white rounded-md overflow-hidden border border-gray-300 w-full">
                 <div className="overflow-x-auto w-full">
                   <table className="w-full text-left border-collapse table-auto min-w-[850px]">
-                     <colgroup>
-      <col style={{ width: "5%" }} />
-      <col style={{ width: "20%" }} />
-      <col style={{ width: "20%" }} />
-      <col style={{ width: "20%" }} />
-      <col style={{ width: "5%" }} />
-      <col style={{ width: "25%" }} />
-    </colgroup>
+                    <colgroup>
+                      <col style={{ width: "5%" }} />
+                      <col style={{ width: "20%" }} />
+                      <col style={{ width: "20%" }} />
+                      <col style={{ width: "20%" }} />
+                      <col style={{ width: "5%" }} />
+                      <col style={{ width: "25%" }} />
+                    </colgroup>
                     <thead>
                       <tr className="bg-[#D35219] border-b border-[#EBEBEB]">
                         {[
@@ -194,7 +187,7 @@ export default function TransferCouponsList() {
                           { key: 'coupon', label: 'Coupon', width: 'w-[11%]' },
                           { key: 'date', label: 'Date', width: 'w-[25%]' }
                         ].map((col) => (
-                          <th 
+                          <th
                             key={col.key}
                             onClick={() => handleSort(col.key)}
                             className={`py-2.5 px-4 text-[13.5px] font-bold text-white border-r border-[#D35219]/20 last:border-r-0 cursor-pointer select-none hover:bg-[#D35219]/90 transition-colors ${col.width}`}
@@ -218,11 +211,10 @@ export default function TransferCouponsList() {
                         </tr>
                       ) : (
                         paginatedData.map((row, rowIndex) => (
-                          <tr 
-                            key={row.id} 
-                            className={`${
-                              rowIndex % 2 === 0 ? 'bg-[#FAF0E6]' : 'bg-white'
-                            } hover:bg-[#F6944B]/15 transition-colors`}
+                          <tr
+                            key={row.id}
+                            className={`${rowIndex % 2 === 0 ? 'bg-[#FAF0E6]' : 'bg-white'
+                              } hover:bg-[#F6944B]/15 transition-colors`}
                           >
                             <td className="py-2 px-4 text-[13px] text-[#5F5F5F] border-r border-gray-300 last:border-r-0 font-normal">
                               {row.id}
@@ -253,7 +245,7 @@ export default function TransferCouponsList() {
               {/* Table Footer: Info & Pagination */}
               {processedData.length > 0 && (
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-                  
+
                   {/* Entries Metadata */}
                   <div className="text-[13px] text-gray-600 font-medium">
                     Showing {Math.min((currentPage - 1) * pageSize + 1, processedData.length)} to{' '}
@@ -276,16 +268,15 @@ export default function TransferCouponsList() {
                     {Array.from({ length: totalPages }).map((_, index) => {
                       const pageNum = index + 1;
                       const isActive = currentPage === pageNum;
-                      
+
                       return (
                         <button
                           key={pageNum}
                           onClick={() => setCurrentPage(pageNum)}
-                          className={`w-7 h-7 text-[12.5px] font-semibold flex items-center justify-center rounded-[4px] border transition-all ${
-                            isActive 
-                              ? 'bg-[#D35219] border-[#D35219] text-white shadow-xs' 
+                          className={`w-7 h-7 text-[12.5px] font-semibold flex items-center justify-center rounded-[4px] border transition-all ${isActive
+                              ? 'bg-[#D35219] border-[#D35219] text-white shadow-xs'
                               : 'bg-white border-gray-300 hover:bg-gray-50 text-gray-600'
-                          }`}
+                            }`}
                         >
                           {pageNum}
                         </button>

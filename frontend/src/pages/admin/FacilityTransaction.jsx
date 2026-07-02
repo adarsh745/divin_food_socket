@@ -16,7 +16,7 @@ const initialTableData = [
   { id: 12, center: 'MUMBAI FOOD BANK', total: 2500, usedFoodBank: 2400, usedSponsor: 100 }
 ];
 
-const FacilityTransaction = () => {
+const POSTransactionsReport = () => {
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -62,25 +62,25 @@ const FacilityTransaction = () => {
   const endEntryIndex = Math.min(currentPage * entriesPerPage, totalEntries);
 
   return (
-    <div className="flex-1 p-8 overflow-y-auto">
-      {/* Header matching original POS page structure */}
-      <div className="mb-6 flex justify-between items-end">
+    <div className="flex-1 flex flex-col min-w-0 p-4 md:p-8 overflow-y-auto overflow-x-hidden bg-[#F8F3F0] relative h-full">
+      {/* Header */}
+      <div className="mb-6 flex flex-col md:flex-row justify-between md:items-end gap-4 relative w-full">
         <div>
-          <h1 className="text-heading font-bold text-brand-orange pb-2">
+          <h1 className="text-2xl md:text-3xl font-bold text-[#D35219] pb-2">
             Facility Center Transactions
           </h1>
-          <div className="w-15 h-0.75 bg-brand-orange rounded-sm"></div>
+          <div className="w-16 h-1 bg-[#D35219] rounded-sm"></div>
         </div>
-        <div className="text-sm font-medium pb-2">
-          <span className="text-brand-orange cursor-pointer hover:underline">Home</span> <span className="text-gray-500">/ Facility Transaction</span>
+        <div className="text-sm font-medium pb-1">
+          <span className="text-[#D35219] cursor-pointer hover:underline">Home</span> <span className="text-gray-500">/ Facility Transaction</span>
         </div>
       </div>
 
       {/* Main Card */}
-      <div className="bg-white rounded-md shadow-sm p-6">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+      <div className="bg-white rounded-md shadow-sm p-4 md:p-6 w-full mt-4">
+        <div className="flex flex-col sm:flex-row flex-wrap justify-between items-center mb-6 gap-4">
           <div className="flex items-center gap-2">
-            <span className="text-gray-800 font-bold text-xs">Show</span>
+            <span className="text-[#D35219] font-bold text-base">Show</span>
             <select 
               className="border border-gray-300 rounded px-2 py-1 outline-none text-sm cursor-pointer"
               value={entriesPerPage}
@@ -94,14 +94,14 @@ const FacilityTransaction = () => {
               <option value={25}>25</option>
               <option value={50}>50</option>
             </select>
-            <span className="text-gray-800 font-bold text-xs">entries</span>
+            <span className="text-[#D35219] font-bold text-base">entries</span>
           </div>
           
-          <div className="relative w-full md:w-auto mt-2 md:mt-0">
+          <div className="relative w-full sm:w-64 mt-2 sm:mt-0">
              <input 
                type="text" 
                placeholder="Search facility center....." 
-               className="border border-gray-300 rounded pl-3 pr-8 py-1.5 text-sm outline-none w-full md:w-64"
+               className="border border-gray-300 rounded pl-3 pr-8 py-1.5 text-sm outline-none w-full"
                value={searchQuery}
                onChange={(e) => {
                  setSearchQuery(e.target.value);
@@ -112,33 +112,33 @@ const FacilityTransaction = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-200">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-175 border-collapse border border-gray-300">
             <thead>
-              <tr className="bg-brand-orange border-b border-gray-200">
-                <th className="p-3 text-left text-[11px] font-bold text-white border border-gray-200 w-16">S.No</th>
-                <th className="p-3 text-left text-[11px] font-bold text-white border border-gray-200">Facility Center</th>
-                <th className="p-3 text-left text-[11px] font-bold text-white border border-gray-200">Total Coupons</th>
-                <th className="p-3 text-left text-[11px] font-bold text-white border border-gray-200">Used FoodBank Coupon</th>
-                <th className="p-3 text-left text-[11px] font-bold text-white border border-gray-200">Used Sponsor Coupon</th>
+              <tr>
+                <th className="bg-[#D35219] text-white p-3 text-left font-bold border border-[#D35219] w-16 text-sm">S.No</th>
+                <th className="bg-[#D35219] text-white p-3 text-left font-bold border border-[#D35219] text-sm">Facility Center</th>
+                <th className="bg-[#D35219] text-white p-3 text-left font-bold border border-[#D35219] text-sm">Total Coupons</th>
+                <th className="bg-[#D35219] text-white p-3 text-left font-bold border border-[#D35219] text-sm">Used FoodBank Coupon</th>
+                <th className="bg-[#D35219] text-white p-3 text-left font-bold border border-[#D35219] text-sm">Used Sponsor Coupon</th>
               </tr>
             </thead>
             <tbody>
               {paginatedData.length > 0 ? (
                 paginatedData.map((row, index) => (
-                  <tr key={row.id} className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-brand-peach' : 'bg-white'}`}>
-                    <td className="p-3 text-xs text-gray-600 border border-gray-200 text-center">
+                  <tr key={row.id} className={index % 2 === 0 ? 'bg-[#FDEBD0]' : 'bg-white'}>
+                    <td className="p-4 text-sm text-gray-800 border border-gray-300 text-center">
                       {(currentPage - 1) * entriesPerPage + index + 1}
                     </td>
-                    <td className="p-3 text-xs text-gray-600 border border-gray-200">{row.center}</td>
-                    <td className="p-3 text-xs text-gray-600 border border-gray-200">{row.total}</td>
-                    <td className="p-3 text-xs text-gray-600 border border-gray-200">{row.usedFoodBank}</td>
-                    <td className="p-3 text-xs text-gray-600 border border-gray-200">{row.usedSponsor}</td>
+                    <td className="p-4 text-sm text-gray-800 border border-gray-300">{row.center}</td>
+                    <td className="p-4 text-sm text-gray-800 border border-gray-300">{row.total}</td>
+                    <td className="p-4 text-sm text-gray-800 border border-gray-300">{row.usedFoodBank}</td>
+                    <td className="p-4 text-sm text-gray-800 border border-gray-300">{row.usedSponsor}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="p-4 text-center text-gray-500 text-xs">
+                  <td colSpan="5" className="p-6 text-center text-gray-500 text-sm border border-gray-300">
                     No matching facility centers found.
                   </td>
                 </tr>
@@ -147,17 +147,17 @@ const FacilityTransaction = () => {
           </table>
         </div>
 
-        <div className="flex justify-between items-center mt-4">
-          <div className="text-xs font-medium text-gray-700">
+        <div className="flex flex-col md:flex-row justify-between items-center mt-6 gap-4">
+          <div className="text-xs font-medium text-gray-700 text-center md:text-left">
             Showing {startEntryIndex} to {endEntryIndex} of {totalEntries} entries
           </div>
           
           {totalPages > 1 && (
-            <div className="flex gap-1">
+            <div className="flex gap-1 text-xs">
               <button 
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1}
-                className="px-2 py-1 bg-brand-peach/50 text-brand-orange rounded text-base disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-peach/70 flex items-center justify-center"
+                className="px-2 py-1 bg-[#FDEBD0] text-[#D35219] border border-gray-300 rounded-sm hover:bg-[#FDEBD0]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -166,10 +166,10 @@ const FacilityTransaction = () => {
                 <button 
                   key={pageNum}
                   onClick={() => handlePageChange(pageNum)}
-                  className={`px-3 py-1 rounded text-base ${
+                  className={`px-3 py-1 border rounded-sm transition-colors ${
                     currentPage === pageNum 
-                      ? 'bg-brand-orange text-white' 
-                      : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'bg-[#D35219] text-white border-[#D35219]' 
+                      : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                   }`}
                 >
                   {pageNum}
@@ -179,7 +179,7 @@ const FacilityTransaction = () => {
               <button 
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
-                className="px-2 py-1 bg-brand-peach/50 text-brand-orange rounded text-base disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-peach/70 flex items-center justify-center"
+                className="px-2 py-1 bg-[#FDEBD0] text-[#D35219] border border-gray-300 rounded-sm hover:bg-[#FDEBD0]/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
               >
                 <ChevronRight size={16} />
               </button>
@@ -191,4 +191,4 @@ const FacilityTransaction = () => {
   );
 };
 
-export default FacilityTransaction;
+export default POSTransactionsReport;

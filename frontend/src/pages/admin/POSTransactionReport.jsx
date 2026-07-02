@@ -114,16 +114,16 @@ const POSTransactionsReport = () => {
   };
 
   return (
-    <div className="flex-1 p-8 overflow-y-auto">
+    <div className="flex-1 flex flex-col min-w-0 p-4 md:p-8 overflow-y-auto overflow-x-hidden bg-[#f9f7f4]">
       <div className="mb-6">
-        <h1 className="text-heading font-bold text-[#D35219] pb-2">
+        <h1 className="text-2xl md:text-3xl font-bold text-[#D35219] pb-2">
           POS Transactions Report
         </h1>
-        <div className="w-15 h-0.75 bg-[#D35219] rounded-sm"></div>
+        <div className="w-16 h-1 bg-[#D35219] rounded-sm"></div>
       </div>
 
       {/* Filter Section */}
-      <div className="bg-white rounded-md shadow-sm p-6 mb-6">
+      <div className="bg-white rounded-md shadow-sm p-4 md:p-6 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-6">
           <div className="md:col-span-4">
             <label className="block text-xs font-bold text-gray-800 mb-2">Filter by Date</label>
@@ -184,7 +184,7 @@ const POSTransactionsReport = () => {
       </div>
 
       {/* Table Section */}
-      <div className="bg-white rounded-md shadow-sm p-6">
+      <div className="bg-white rounded-md shadow-sm p-4 md:p-6">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-4">
           <div className="flex items-center gap-2">
             <span className="text-[#D35219] font-bold text-base">Show</span>
@@ -215,8 +215,8 @@ const POSTransactionsReport = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-200">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full min-w-200 border-collapse border border-gray-200">
             <thead>
               <tr className="bg-white border-b border-gray-200">
                 <th className="p-3 text-left text-[11px] font-bold text-gray-500 uppercase border border-gray-200 w-12 cursor-pointer hover:bg-gray-50">

@@ -76,6 +76,11 @@ const sidebarMenus = [
     icon: ChevronRight,
   },
   {
+  title: "Redeem Coupon",
+  path: "/redeem-coupon",
+  icon: ChevronRight,
+},
+  {
     title: "Shubhayatra Redemptions",
     path: "/redemptions",
     icon: ChevronRight,

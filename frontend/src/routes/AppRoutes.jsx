@@ -1,17 +1,22 @@
 import { Routes, Route } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import POSTransactionReport from "../pages/POSTransactionReport";
-import SponsorDashboard from "../pages/SponsorDashboard";
-import ProgrammeCenter from "../pages/ProgrammeCenter";
-import TransferCoupons from "../pages/TransferCoupons";
-import TransferCouponsList from "../pages/TransferCoupon List";
-import FacilityTransaction from "../pages/FacilityTransaction";
-import CouponRedeemedReport from "../pages/CouponRedeemedReport";
-import FacilityCenter from "../pages/FacilityCenter";
-import SponsorListPage from "../pages/SponsorListPage";
-import AdminDashboard from "../pages/AdminDashboard";
-import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 
+import POSTransactionReport from "../pages/admin/POSTransactionReport";
+import ProgrammeCenter from "../pages/admin/ProgrammeCenter";
+import TransferCoupons from "../pages/admin/TransferCoupons";
+import TransferCouponsList from "../pages/admin/TransferCoupon List";
+import FacilityTransaction from "../pages/admin/FacilityTransaction";
+import CouponRedeemedReport from "../pages/admin/CouponRedeemedReport";
+import FacilityCenter from "../pages/admin/FacilityCenter";
+import SponsorListPage from "../pages/admin/SponsorListPage";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
+import Logout from "../pages/admin/Logout";
+import RedeemCoupon from "../pages/admin/RedeemCoupon";
+
+import SponsorDashboard from "../pages/sponsor/SponsorDashboard";
+
+import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
 // import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport";
@@ -44,6 +49,8 @@ export default function AppRoutes() {
         <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />
         <Route path="/transfer-coupon-sponsor" element={<TransferCouponSponsor />} />
         <Route path="/logout" element={<Logout />} />
+         <Route path="/redeem-coupon" element={<RedeemCoupon />} />
+
       </Route>
     </Routes>
   );

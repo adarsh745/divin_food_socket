@@ -11,10 +11,12 @@ import FacilityCenter from "../pages/FacilityCenter";
 import SponsorListPage from "../pages/SponsorListPage";
 import AdminDashboard from "../pages/AdminDashboard";
 import DeleteAccount from "../pages/DeleteAccount";
-import CouponPurchasedReport from "../pages/CouponPurchasedReport";
+// import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
+import CouponPurchaseList from "../pages/CouponPurchaseList";
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -23,6 +25,7 @@ export default function AppRoutes() {
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
         <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
         <Route path="/programme-center" element={<ProgrammeCenter />} />
+        <Route path="/coupon-purchased-list" element={<CouponPurchaseList />} />
         <Route path="/transfer-coupons" element={<TransferCoupons />} />
         <Route path="/transfer-coupons-list" element={<TransferCouponsList />} />
         <Route path="/pos-transaction" element={<POSTransactionReport />} />

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Plus, X, Sparkles } from "lucide-react";
-import { Button } from "../components/Button";
-import { DataTable } from "../components/DataTable";
+import { Button } from "../../components/Button";
+import { DataTable } from "../../components/DataTable";
 
 export const ProgrammeCenter = () => {
   // Mock data of exactly 25 entries to match the design metrics

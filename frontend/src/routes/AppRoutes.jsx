@@ -8,16 +8,24 @@ import TransferCouponsList from "../pages/admin/TransferCoupon List";
 import FacilityTransaction from "../pages/admin/FacilityTransaction";
 import CouponRedeemedReport from "../pages/admin/CouponRedeemedReport";
 import FacilityCenter from "../pages/admin/FacilityCenter";
-import LoginPage from "../pages/Login";
-import Signup from "../pages/Signup";
 import SponsorListPage from "../pages/admin/SponsorListPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
+import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
+import Logout from "../pages/admin/Logout";
+import RedeemCoupon from "../pages/admin/RedeemCoupon";
+import LoginPage from "../pages/Login";
+import Signup from "../pages/Signup";
+import SponsorDashboard from "../pages/sponsor/SponsorDashboard";
+
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
-import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
+// import CouponPurchasedReport from "../pages/CouponPurchasedReport";
+import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
-import Logout from "../pages/admin/Logout";
+import CouponPurchaseList from "../pages/CouponPurchaseList";
+
+import Logout from "../pages/Logout";
 
 export default function AppRoutes() {
   return (
@@ -29,6 +37,7 @@ export default function AppRoutes() {
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
         <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
         <Route path="/programme-center" element={<ProgrammeCenter />} />
+        <Route path="/coupon-purchased-list" element={<CouponPurchaseList />} />
         <Route path="/transfer-coupons" element={<TransferCoupons />} />
         <Route path="/transfer-coupons-list" element={<TransferCouponsList />} />
         <Route path="/pos-transaction" element={<POSTransactionReport />} />
@@ -43,6 +52,8 @@ export default function AppRoutes() {
         <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />
         <Route path="/transfer-coupon-sponsor" element={<TransferCouponSponsor />} />
         <Route path="/logout" element={<Logout />} />
+         <Route path="/redeem-coupon" element={<RedeemCoupon />} />
+
       </Route>
     </Routes>
   );

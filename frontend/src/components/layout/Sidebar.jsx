@@ -14,6 +14,7 @@ import {
   LogOut,
   ChevronRight,
   X,
+  ClipboardList,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -33,6 +34,11 @@ const sidebarMenus = [
     title: "Programme Center",
     path: "/programme-center",
     icon: Building2,
+  },
+  {
+    title: "Coupon Purchased List",
+    path: "/coupon-purchased-list",
+    icon: ClipboardList,
   },
   {
     title: "Transfer Coupons",
@@ -69,6 +75,11 @@ const sidebarMenus = [
     path: "/coupon-redeemed-report",
     icon: ChevronRight,
   },
+  {
+  title: "Redeem Coupon",
+  path: "/redeem-coupon",
+  icon: ChevronRight,
+},
   {
     title: "Shubhayatra Redemptions",
     path: "/redemptions",

@@ -15,17 +15,13 @@ import Logout from "../pages/admin/Logout";
 import RedeemCoupon from "../pages/admin/RedeemCoupon";
 import LoginPage from "../pages/Login";
 import Signup from "../pages/Signup";
-import SponsorDashboard from "../pages/sponsor/SponsorDashboard";
-
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
 // import CouponPurchasedReport from "../pages/CouponPurchasedReport";
-import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
 
-import Logout from "../pages/Logout";
 
 export default function AppRoutes() {
   return (

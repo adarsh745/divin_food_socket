@@ -103,6 +103,47 @@ const sidebarMenus = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+  const userStr = localStorage.getItem("auth_user");
+  let userRole = "";
+  try {
+    if (userStr) {
+      userRole = JSON.parse(userStr).role;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  const filteredMenus = sidebarMenus.filter(menu => {
+    if (userRole === "admin") {
+      return [
+        "/admin-dashboard",
+        "/programme-center",
+        "/transfer-coupons",
+        "/transfer-coupons-list",
+        "/sponsor-list",
+        "/coupon-purchased-report",
+        "/coupon-redeemed-report",
+        "/redeem-coupon",
+        "/pos-transaction",
+        "/facility-center",
+        "/facility-transaction",
+        "/constituencies"
+      ].includes(menu.path);
+    } else if (userRole === "sponsor") {
+      return [
+        "/sponsor-dashboard",
+        "/coupon-purchased-list",
+        "/transfer-coupon-sponsor",
+        "/sponsor-coupon-history",
+        "/delete-account"
+      ].includes(menu.path);
+    }
+    return false;
+  });
+
+  const roleName = userRole === "admin" ? "Admin" : userRole === "sponsor" ? "Sponsor" : "";
+  const initialLetter = roleName ? roleName.charAt(0) : "";
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -122,10 +163,10 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div className="flex items-center gap-4">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-              A
+              {initialLetter}
             </div>
             <h2 className="text-3xl font-semibold tracking-wide">
-              Admin
+              {roleName}
             </h2>
           </div>
 
@@ -139,11 +180,11 @@ export default function Sidebar({ isOpen, onClose }) {
 
         {/* Menu */}
         <div className="flex-1 overflow-y-auto py-4 sidebar-scroll">
-          {sidebarMenus.map(({ title, path, icon: Icon }) => (
+          {filteredMenus.map(({ title, path, icon: Icon }) => (
             <NavLink
               key={path}
               to={path}
-              end={path === "/admin-dashboard"}
+              end={path === "/admin-dashboard" || path === "/sponsor-dashboard"}
               onClick={onClose}
               className={({ isActive }) =>
                 `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200 ${
@@ -166,7 +207,10 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="border-t border-white/10 p-4">
           <NavLink
             to="/logout"
-            onClick={onClose}
+            onClick={() => {
+              localStorage.removeItem("auth_user");
+              onClose();
+            }}
             className={({ isActive }) =>
               `flex items-center gap-4 px-2 py-2 transition ${
                 isActive ? "text-orange-300" : "hover:text-orange-300"

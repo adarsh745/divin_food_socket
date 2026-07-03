@@ -6,11 +6,10 @@ import { useNavigate } from "react-router-dom";
 import { ChevronDown, Eye, EyeOff, Mail, Lock, Smartphone } from "lucide-react";
 
 const loginRoles = [
-    "Admin/Facility Center",
-    "Super Admin",
-    "Staff",
-    "Viewer",
+    "Admin",
+    "Sponsor",
 ];
+
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -19,11 +18,34 @@ export default function LoginPage() {
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [rememberMe, setRememberMe] = useState(false);
+    const [error, setError] = useState("");
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        // TODO: call your login API / server action here
-        console.log({ role, email, password, rememberMe });
+        setError("");
+        
+        const usernameInput = email.trim().toLowerCase();
+        const passwordInput = password;
+
+        if (role === "Admin") {
+            if (usernameInput === "admin" && passwordInput === "admin123") {
+                const user = { username: "admin", role: "admin" };
+                localStorage.setItem("auth_user", JSON.stringify(user));
+                navigate("/admin-dashboard");
+            } else {
+                setError("Invalid Credentials");
+            }
+        } else if (role === "Sponsor") {
+            if (usernameInput === "sponsor" && passwordInput === "sponsor123") {
+                const user = { username: "sponsor", role: "sponsor" };
+                localStorage.setItem("auth_user", JSON.stringify(user));
+                navigate("/sponsor-dashboard");
+            } else {
+                setError("Invalid Credentials");
+            }
+        } else {
+            setError("Invalid Credentials");
+        }
     };
 
     const handleSendOtp = () => {
@@ -54,13 +76,19 @@ export default function LoginPage() {
                         Sign in to access your admin dashboard
                     </p>
 
+                    {error && (
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-lg text-sm text-center mt-3 animate-pulse">
+                            {error}
+                        </div>
+                    )}
+
                     <form onSubmit={handleSubmit} className="mt-8 space-y-5">
                         {/* Login as */}
                         <div>
                             <label className="block text-sm font-medium text-[#D55A0A] mb-1">
                                 Login as
                             </label>
-                            <div className="relative">
+                            <div className="relative font-sans">
                                 <select
                                     value={role}
                                     onChange={(e) => setRole(e.target.value)}
@@ -71,6 +99,15 @@ export default function LoginPage() {
                                     ))}
                                 </select>
                                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                            </div>
+                            
+                            {/* Demo Credentials */}
+                            <div className="mt-2.5 p-3.5 bg-orange-50/80 border border-orange-200/50 rounded-xl text-[12px] text-orange-900 font-sans shadow-sm">
+                                <span className="font-bold block text-orange-950 mb-1 text-[13px]">Demo Credentials</span>
+                                <div className="flex flex-col gap-0.5">
+                                    <div>Username: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{role === "Admin" ? "admin" : "sponsor"}</code></div>
+                                    <div>Password: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{role === "Admin" ? "admin123" : "sponsor123"}</code></div>
+                                </div>
                             </div>
                         </div>
 

@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { LogIn, Check } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 // ---- Design tokens (from brief) ----
 const COLORS = {
@@ -8,7 +9,7 @@ const COLORS = {
   bg: "#F8F3F0", // page background
 };
 
-function LogoutCard() {
+function LogoutCard({ onLoginAgain }) {
   return (
     <div
       className="bg-white rounded-2xl shadow-xl px-10 py-12 max-w-md w-full text-center"
@@ -33,7 +34,8 @@ function LogoutCard() {
 
       <button
         type="button"
-        className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-white font-medium text-[1rem] transition-colors"
+        onClick={onLoginAgain}
+        className="inline-flex items-center gap-2 rounded-lg px-6 py-3 text-white font-medium text-[1rem] transition-colors cursor-pointer"
         style={{ backgroundColor: COLORS.primary }}
         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = COLORS.light)}
         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = COLORS.primary)}
@@ -46,12 +48,18 @@ function LogoutCard() {
 }
 
 export default function LogoutSuccess() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    localStorage.removeItem("auth_user");
+  }, []);
+
   return (
     <div
       className="w-full h-screen flex items-center justify-center px-6 overflow-y-hidden"
       style={{ backgroundColor: COLORS.bg }}
     >
-      <LogoutCard />
+      <LogoutCard onLoginAgain={() => navigate("/login", { replace: true })} />
     </div>
   );
 }

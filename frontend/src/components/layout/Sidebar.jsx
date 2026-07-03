@@ -3,14 +3,10 @@ import {
   Building2,
   ArrowRightLeft,
   Users,
-  ShoppingCart,
   History,
   MapPin,
   RefreshCcw,
   Map,
-  Database,
-  Printer,
-  Trash2,
   LogOut,
   ChevronRight,
   X,
@@ -24,7 +20,6 @@ const sidebarMenus = [
     path: "/admin-dashboard",
     icon: LayoutDashboard,
   },
-
   {
     title: "Sponsor Dashboard",
     path: "/sponsor-dashboard",
@@ -61,28 +56,18 @@ const sidebarMenus = [
     icon: Users,
   },
   {
-    title: "Sponsor Purchase",
-    path: "/sponsor-purchase",
-    icon: ShoppingCart,
-  },
-  {
-    title: "Coupon Purchased",
+    title: "Coupon Purchased Report",
     path: "/coupon-purchased-report",
     icon: ChevronRight,
   },
   {
-    title: "Coupon Redeemed",
+    title: "Coupon Redeemed Report",
     path: "/coupon-redeemed-report",
     icon: ChevronRight,
   },
   {
-  title: "Redeem Coupon",
-  path: "/redeem-coupon",
-  icon: ChevronRight,
-},
-  {
-    title: "Shubhayatra Redemptions",
-    path: "/redemptions",
+    title: "Redeem Coupon",
+    path: "/redeem-coupon",
     icon: ChevronRight,
   },
   {
@@ -111,19 +96,9 @@ const sidebarMenus = [
     icon: Map,
   },
   {
-    title: "Temporary Data",
-    path: "/temporary-data",
-    icon: Database,
-  },
-  {
-    title: "Print Pass",
-    path: "/print-pass",
-    icon: Printer,
-  },
-  {
     title: "Delete Account",
     path: "/delete-account",
-    icon: Trash2,
+    icon: ChevronRight,
   },
 ];
 
@@ -138,12 +113,11 @@ export default function Sidebar({ isOpen, onClose }) {
         />
       )}
 
-      {/* Sidebar Content */}
+      {/* Sidebar */}
       <aside
         className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 ease-in-out
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-
         {/* Logo */}
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div className="flex items-center gap-4">
@@ -155,29 +129,27 @@ export default function Sidebar({ isOpen, onClose }) {
             </h2>
           </div>
 
-          {/* Mobile Close Button */}
           <button
             onClick={onClose}
-            className="lg:hidden text-white/70 hover:text-white transition-colors"
+            className="lg:hidden text-white/70 hover:text-white"
           >
             <X size={24} />
           </button>
         </div>
 
         {/* Menu */}
-        <div
-          className="flex-1 overflow-y-auto py-4 sidebar-scroll"
-        >
+        <div className="flex-1 overflow-y-auto py-4 sidebar-scroll">
           {sidebarMenus.map(({ title, path, icon: Icon }) => (
             <NavLink
               key={path}
               to={path}
-              onClick={() => setIsOpen(false)}
+              end={path === "/admin-dashboard"}
+              onClick={onClose}
               className={({ isActive }) =>
-                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
-              ${isActive
-                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                  : "border-l-4 border-transparent hover:bg-white/5"
+                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200 ${
+                  isActive
+                    ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                    : "border-l-4 border-transparent hover:bg-white/5"
                 }`
               }
             >
@@ -185,27 +157,26 @@ export default function Sidebar({ isOpen, onClose }) {
                 size={20}
                 className="text-white/90 group-hover:text-orange-300"
               />
-
               <span>{title}</span>
             </NavLink>
           ))}
         </div>
 
-      {/* Logout */}
-      <div className="border-t border-white/10 p-4">
-        <NavLink
-          to="/logout"
-          onClick={() => setIsOpen(false)}
-          className={({ isActive }) =>
-            `flex w-full items-center gap-4 px-2 py-2 transition cursor-pointer ${
-              isActive ? "text-orange-300" : "hover:text-orange-300"
-            }`
-          }
-        >
-          <LogOut size={20} />
-          Logout
-        </NavLink>
-      </div>
+        {/* Logout */}
+        <div className="border-t border-white/10 p-4">
+          <NavLink
+            to="/logout"
+            onClick={onClose}
+            className={({ isActive }) =>
+              `flex items-center gap-4 px-2 py-2 transition ${
+                isActive ? "text-orange-300" : "hover:text-orange-300"
+              }`
+            }
+          >
+            <LogOut size={20} />
+            <span>Logout</span>
+          </NavLink>
+        </div>
       </aside>
     </>
   );

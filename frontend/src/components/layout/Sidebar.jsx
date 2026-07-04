@@ -46,11 +46,6 @@ const sidebarMenus = [
     icon: ArrowRightLeft,
   },
   {
-    title: "Transfer Coupon Sponsor",
-    path: "/transfer-coupon-sponsor",
-    icon: ArrowRightLeft,
-  },
-  {
     title: "Sponsor List",
     path: "/sponsor-list",
     icon: Users,
@@ -133,7 +128,6 @@ export default function Sidebar({ isOpen, onClose }) {
       return [
         "/sponsor-dashboard",
         "/coupon-purchased-list",
-        "/transfer-coupon-sponsor",
         "/sponsor-coupon-history",
         "/delete-account"
       ].includes(menu.path);

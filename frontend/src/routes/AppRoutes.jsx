@@ -18,7 +18,6 @@ import Signup from "../pages/Signup";
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
 // import CouponPurchasedReport from "../pages/CouponPurchasedReport";
-import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
 
@@ -111,7 +110,6 @@ export default function AppRoutes() {
         <Route element={<ProtectedRoute allowedRoles={["sponsor"]} />}>
           <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
           <Route path="/coupon-purchased-list" element={<CouponPurchaseList />} />
-          <Route path="/transfer-coupon-sponsor" element={<TransferCouponSponsor />} />
           <Route path="/sponsor-coupon-history" element={<SponsorCouponHistory />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
         </Route>

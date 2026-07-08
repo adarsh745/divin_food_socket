@@ -4,12 +4,41 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Eye, EyeOff, Mail, Lock, Smartphone } from "lucide-react";
+import { Globe  } from "lucide-react";
 
 const loginRoles = [
-    "Admin",
-    "Sponsor",
+  "Admin",
+  "Sponsor",
+  "Program Center Admin",
+  "Facility Center Admin",
 ];
 
+const credentials = {
+  Admin: {
+    username: "admin",
+    password: "admin123",
+    dashboard: "/admin-dashboard",
+    role: "admin",
+  },
+  Sponsor: {
+    username: "sponsor",
+    password: "sponsor123",
+    dashboard: "/sponsor-dashboard",
+    role: "sponsor",
+  },
+  "Program Center Admin": {
+    username: "programadmin",
+    password: "program123",
+    dashboard: "/program-center-dashboard",
+    role: "program_admin",
+  },
+  "Facility Center Admin": {
+    username: "facilityadmin",
+    password: "facility123",
+    dashboard: "/facility-center-dashboard",
+    role: "facility_admin",
+  },
+};
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -21,32 +50,28 @@ export default function LoginPage() {
     const [error, setError] = useState("");
 
     const handleSubmit = (e) => {
-        e.preventDefault();
-        setError("");
-        
-        const usernameInput = email.trim().toLowerCase();
-        const passwordInput = password;
+  e.preventDefault();
+  setError("");
 
-        if (role === "Admin") {
-            if (usernameInput === "admin" && passwordInput === "admin123") {
-                const user = { username: "admin", role: "admin" };
-                localStorage.setItem("auth_user", JSON.stringify(user));
-                navigate("/admin-dashboard");
-            } else {
-                setError("Invalid Credentials");
-            }
-        } else if (role === "Sponsor") {
-            if (usernameInput === "sponsor" && passwordInput === "sponsor123") {
-                const user = { username: "sponsor", role: "sponsor" };
-                localStorage.setItem("auth_user", JSON.stringify(user));
-                navigate("/sponsor-dashboard");
-            } else {
-                setError("Invalid Credentials");
-            }
-        } else {
-            setError("Invalid Credentials");
-        }
-    };
+  const user = credentials[role];
+
+  if (
+    email.trim().toLowerCase() === user.username &&
+    password === user.password
+  ) {
+    localStorage.setItem(
+      "auth_user",
+      JSON.stringify({
+        username: user.username,
+        role: user.role,
+      })
+    );
+
+    navigate(user.dashboard);
+  } else {
+    setError("Invalid Credentials");
+  }
+};
 
     const handleSendOtp = () => {
         // TODO: trigger OTP flow for the given email/admin ID
@@ -59,20 +84,42 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#FFE1CC] flex items-center justify-center px-4">
-            <div className="w-full max-w-md">
+        <div className="min-h-screen bg-[#FFE1CC] flex items-center justify-center px-4 pt-20 pb-20">
+          <div className="w-full max-w-1xl lg:max-w-3xl xl:max-w-4xl">
                 {/* Card */}
-                <div className="bg-white rounded-3xl shadow-md px-8 py-10">
+                <div className="bg-white rounded-[28px] shadow-md px-4 py-4 md:px-6 md:py-6 lg:px-8 lg:py-4">
+                    {/*Language Selector*/}
+                     {/* Language Selector */}
+    <div className="flex justify-end mb-4">
+    <div className="relative w-32 sm:w-36 md:w-40">
+        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-[#D55A0A]" />
+
+        <select
+            className="w-full appearance-none border border-orange-200 rounded-lg md:rounded-xl font-semibold
+                       pl-9 md:pl-10 pr-8 md:pr-10
+                       py-1.5 md:py-2
+                       text-xs sm:text-sm md:text-base
+                       text-[#D55A0A] bg-white focus:outline-none"
+        >
+            <option>English</option>
+            <option>తెలుగు</option>
+            <option>हिन्दी</option>
+        </select>
+
+        <ChevronDown className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 w-3 h-3 md:w-4 md:h-4 text-[#D55A0A] pointer-events-none" />
+    </div>
+</div>
+                    
                     {/* Avatar icon */}
-                    <div className="w-14 h-14 rounded-full bg-[#FFE1CC] flex items-center justify-center mx-auto mb-6">
+                    <div className="w-14 h-14 md:w-14 md:h-14 lg:h-16 lg:w-16 rounded-full bg-[#FFE1CC] flex items-center justify-center mx-auto mb-1">
                         <span className="text-3xl text-[#D55A0A]">👤</span>
                     </div>
 
                     {/* Heading */}
-                    <h1 className="text-2xl font-semibold text-center text-[#D25913]">
-                        Welcome Back!
-                    </h1>
-                    <p className="text-center text-sm text-gray-500 mt-1">
+                    <h1 className="text-3xl md:text-4xl lg:text-4xl lg:text-4xl font-bold text-center text-[#D25913]">
+    Welcome Back!
+</h1>
+                    <p className="text-center text-lg text-gray-500 mt-1">
                         Sign in to access your admin dashboard
                     </p>
 
@@ -82,7 +129,7 @@ export default function LoginPage() {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+                   <form onSubmit={handleSubmit} className="mt-4 md:mt-5 space-y-4 md:space-y-4 max-w-4xl mx-auto">
                         {/* Login as */}
                         <div>
                             <label className="block text-sm font-medium text-[#D55A0A] mb-1">
@@ -105,8 +152,8 @@ export default function LoginPage() {
                             <div className="mt-2.5 p-3.5 bg-orange-50/80 border border-orange-200/50 rounded-xl text-[12px] text-orange-900 font-sans shadow-sm">
                                 <span className="font-bold block text-orange-950 mb-1 text-[13px]">Demo Credentials</span>
                                 <div className="flex flex-col gap-0.5">
-                                    <div>Username: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{role === "Admin" ? "admin" : "sponsor"}</code></div>
-                                    <div>Password: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{role === "Admin" ? "admin123" : "sponsor123"}</code></div>
+                                    <div>Username: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{credentials[role].username}</code></div>
+                                    <div>Password: <code className="bg-orange-100/60 px-1.5 py-0.5 rounded font-mono font-bold text-orange-950">{credentials[role].password}</code></div>
                                 </div>
                             </div>
                         </div>
@@ -193,7 +240,7 @@ export default function LoginPage() {
                         {/* Login button */}
                         <button
                             type="submit"
-                            className="mt-2 w-full bg-[#D55A0A] text-white py-3 rounded-xl text-sm font-semibold hover:bg-[#B84A07] transition-colors"
+                          className="mt-2 h-12 w-56 md:w-154 bg-[#D55A0A] text-white text-lg md:text-xl font-semibold rounded-xl flex items-center justify-center hover:bg-[#B84A07] transition-colors mx-auto"
                         >
                             Login
                         </button>
@@ -205,15 +252,15 @@ export default function LoginPage() {
                             <div className="h-px flex-1 bg-gray-200" />
                         </div>
 
-                        {/* Login with OTP */}
-                        <button
-                            type="button"
-                            onClick={handleOtpLogin}
-                            className="w-full border border-[#D55A0A] text-[#D55A0A] py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#FFF1E7] transition-colors"
-                        >
-                            <Smartphone className="h-4 w-4" />
-                            <span>Login with OTP</span>
-                        </button>
+                       {/* Login with OTP */}
+<button
+    type="button"
+    onClick={handleOtpLogin}
+    className="mt-2 h-12 w-56 md:w-154 border border-[#D55A0A] text-[#D55A0A] text-lg md:text-xl font-semibold rounded-xl flex items-center justify-center gap-2 hover:bg-[#FFF1E7] transition-colors mx-auto"
+>
+    <Smartphone className="h-4 w-4" />
+    <span>Login with OTP</span>
+</button>
 
                         {/* Sign Up Redirect */}
                         <div className="text-center text-sm text-gray-500 mt-4">

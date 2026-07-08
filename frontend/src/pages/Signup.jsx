@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { User, Smartphone, Map, Building, ChevronDown, Globe, ArrowRight, ArrowLeft, Mail, Lock, Clock } from "lucide-react";
 
 export default function Signup({ onLoginClick }) {
     const navigate = useNavigate();
@@ -12,13 +13,56 @@ export default function Signup({ onLoginClick }) {
         district: "",
         centre: "",
         coupons: "",
-        referral: ""
+        referral: "",
+        email: "",
+        password: ""
     });
     const [focused, setFocused] = useState("");
     const [hoverBtn, setHoverBtn] = useState("");
-    // Calculate the total amount based on the number of coupons =={Number of coupons} * 105 ={Total Amount}
+    const [otp, setOtp] = useState(["", "", "", ""]);
+    const [timeLeft, setTimeLeft] = useState(30);
+    const [generatedOtp, setGeneratedOtp] = useState("");
+
+    // Reset scroll to top on page open/mount and step changes
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [step]);
+
+    // Generate random 4-digit OTP when entering step 3
+    useEffect(() => {
+        if (step === 3) {
+            const code = Math.floor(1000 + Math.random() * 9000).toString();
+            setGeneratedOtp(code);
+        }
+    }, [step]);
+
+    useEffect(() => {
+        if (step === 3 && timeLeft > 0) {
+            const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+            return () => clearTimeout(timer);
+        }
+    }, [timeLeft, step]);
+
+    const formatTime = (secs) => {
+        const m = Math.floor(secs / 60).toString().padStart(2, "0");
+        const s = (secs % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
+    };
+
+    const getMaskedMobile = () => {
+        const m = form.mobile.trim();
+        if (m.length >= 3) {
+            return `+91 XXXXXXX${m.slice(-3)}`;
+        }
+        return `+91 XXXXXXX321`;
+    };
+
+    // Calculate the total amount based on the number of coupons
     const amount = form.coupons ? (Number(form.coupons) * 105).toFixed(2) : "0.00";
-    const handle = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); };
+
+    const handle = (e) => {
+        setForm({ ...form, [e.target.name]: e.target.value });
+    };
 
     const handleNext = () => {
         if (step === 1) {
@@ -33,214 +77,402 @@ export default function Signup({ onLoginClick }) {
             }
         }
         if (step === 2) {
+            if (!form.email.trim()) {
+                alert("Please enter Email Address to proceed.");
+                return;
+            }
+            if (!form.password.trim()) {
+                alert("Please enter Password to proceed.");
+                return;
+            }
             if (!form.centre.trim()) {
                 alert("Please select a Programme Center to proceed.");
                 return;
             }
-        }
-        if (step === 3) {
             if (!form.coupons.trim()) {
-                alert("Please fill out Number of coupons to proceed.");
+                alert("Please enter Number of coupons to proceed.");
                 return;
             }
         }
+        if (step === 3) {
+            const enteredOtp = otp.join("");
+            if (enteredOtp !== generatedOtp) {
+                alert("Incorrect OTP. Please enter the correct demo OTP: " + generatedOtp);
+                return;
+            }
+            alert("Registration successful!");
+            if (onLoginClick) onLoginClick();
+            else navigate("/login");
+            return;
+        }
         if (step < 3) setStep(step + 1);
     };
-    const inputBase = {
-        width: "100%",
-        height: "50px",
-        padding: "0 16px",
-        borderRadius: "8px",
-        border: "1px solid #D9D9D9",
-        outline: "none",
-        fontSize: "15px",
-        fontWeight: "400",
-        background: "#FFFFFF",
-        boxSizing: "border-box",
-        color: "#D1501A",
-        fontFamily: "inherit",
-        transition: "all 0.2s ease-in-out"
-    };
-    const getStyle = (name) => ({
-        ...inputBase,
-        borderColor: focused === name ? "#D1501A" : "#D9D9D9",
-        boxShadow: focused === name ? "0 0 0 1px #D1501A" : "none"
-    });
-    const labelStyle = {
-        display: "block",
-        color: "#D1501A",
-        fontSize: "14px",
-        fontWeight: "600",
-        textAlign: "left",
-        marginBottom: "8px"
-    };
-    const titles = ["Personal Information", "Sponsorship Details", "Donation Details"];
+
+    const titles = ["Personal Information", "Account Details", "OTP Verification"];
     const subtitles = [
-        "Please Enter your Basic Details to get started",
-        "Please select the Location, State and District",
-        "Choose how many meals you want to Sponsor"
+        "Please Enter your basic details to get started",
+        "Setup up your account credentials to complete registration",
+        "Verify your mobile number"
     ];
+
     const StepBubble = ({ num, label }) => {
-        const active = step === num;
+        const isCompletedOrActive = step >= num;
         return (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 2, flex: 1 }}>
-                <div style={{
-                    width: "clamp(36px, 8vw, 44px)", height: "clamp(36px, 8vw, 44px)", borderRadius: "50%",
-                    backgroundColor: active ? "#D1501A" : "#F8D7C4",
-                    color: active ? "#FFF" : "#000",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontWeight: "bold", fontSize: "15px", marginBottom: "12px",
-                    transition: "all 0.3s",
-                    boxShadow: active ? "0px 4px 8px rgba(209, 80, 26, 0.2)" : "none"
-                }}>{num}</div>
-                <div style={{ color: active ? "#D1501A" : "#7D7D7D", fontSize: "clamp(11px, 2.5vw, 13px)", textAlign: "center", fontWeight: active ? "700" : "500", transition: "all 0.3s" }}>
+            <div className="flex flex-col items-center z-[2]">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm mb-2 transition-all duration-300 ${isCompletedOrActive ? 'bg-[#D1501A] text-white' : 'bg-[#FCDCCB] text-[#541B08]'
+                    }`}>
+                    {num}
+                </div>
+                <div className={`text-[10px] sm:text-xs text-center font-bold transition-all duration-300 max-w-[80px] sm:max-w-none leading-tight mt-1 ${isCompletedOrActive ? 'text-[#D1501A]' : 'text-[#8C8C8C]'
+                    }`}>
                     {label}
                 </div>
             </div>
         );
     };
+
+    const handleOtpChange = (val, index) => {
+        if (isNaN(Number(val))) return;
+        const newOtp = [...otp];
+        newOtp[index] = val.slice(-1);
+        setOtp(newOtp);
+        if (val && index < 3) {
+            const nextInput = document.getElementById(`otp-${index + 1}`);
+            if (nextInput) nextInput.focus();
+        }
+    };
+
+    const handleOtpKeyDown = (e, index) => {
+        if (e.key === "Backspace" && !otp[index] && index > 0) {
+            const prevInput = document.getElementById(`otp-${index - 1}`);
+            if (prevInput) {
+                prevInput.focus();
+            }
+        }
+    };
+
+    // Lists for State, District, and City selectors
+    const states = ["Delhi", "Maharashtra", "Karnataka", "Tamil Nadu", "Uttar Pradesh"];
+    const districts = ["Central Delhi", "Mumbai Suburban", "Bengaluru Urban", "Chennai", "Gautam Buddha Nagar"];
+    const cities = ["New Delhi", "Mumbai", "Bengaluru", "Chennai", "Noida"];
+
+    // Tailwind helper classes for styles mapping
+    const labelClass = "block text-[#D1501A] text-xs font-semibold text-left mb-1.5";
+    const inputClass = (name) => `w-full h-11 py-0 pr-4 pl-10 rounded-lg border outline-none text-sm font-normal bg-white box-border text-[#541B08] transition-all duration-200 ${focused === name ? 'border-[#D1501A] ring-1 ring-[#D1501A]' : 'border-[#D9D9D9]'
+        }`;
+    const inputNoIconClass = (name) => `w-full h-11 py-0 px-4 rounded-lg border outline-none text-sm font-normal bg-white box-border text-[#541B08] transition-all duration-200 ${focused === name ? 'border-[#D1501A] ring-1 ring-[#D1501A]' : 'border-[#D9D9D9]'
+        }`;
+
     return (
-        <div style={{ backgroundColor: "#F8D7C4", minHeight: "100vh", width: "100%", display: "flex", flexDirection: "column", alignItems: "center", padding: "clamp(20px, 5vw, 40px) 20px", boxSizing: "border-box", fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
-            <div style={{ width: "100%", maxWidth: "700px", display: "flex", justifyContent: "flex-end", marginBottom: "16px" }}>
-                <span style={{ color: "#7D7D7D", fontSize: "14px", fontWeight: "500" }}>
-                    Already have an account?
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (onLoginClick) onLoginClick();
-                            else navigate("/login");
-                        }}
-                        style={{ color: "#D1501A", textDecoration: "none", fontWeight: "700", marginLeft: "4px", background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
-                    >
-                        Login
-                    </button>
-                </span>
-            </div>
-            <div style={{ backgroundColor: "#fff", width: "100%", maxWidth: "700px", borderRadius: "16px", padding: "clamp(24px, 5vw, 40px)", boxSizing: "border-box", boxShadow: "0px 10px 30px rgba(0,0,0,0.1)", textAlign: "left", }}>
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "40px", position: "relative" }}>
-                    {/* =====================Connecting Line ==============================*/}
-                    <div style={{ position: "absolute", top: "clamp(18px, 4vw, 22px)", left: "15%", right: "15%", height: "2px", backgroundColor: "#F8D7C4", zIndex: 1 }} />
-                    <StepBubble num={1} label="Personal Information" />
-                    <StepBubble num={2} label="Sponsorship Details" />
-                    <StepBubble num={3} label="Donation Details" />
+        <div className="bg-[#FDF0E9] min-h-screen w-full flex flex-col items-center pt-3 pb-5 px-4 box-border font-['Outfit','Inter',sans-serif] relative">
+
+            {/* Language Selector: self-end on mobile to prevent overlapping, absolute on desktop */}
+            <div className="self-end sm:absolute sm:right-5 sm:top-4 z-10 mb-2 sm:mb-0">
+                <div className="flex items-center gap-1.5 bg-white py-1.5 px-3 rounded-lg border border-[#E5E7EB] cursor-pointer text-[13px] font-semibold text-[#1F2937]">
+                    <Globe size={14} className="text-[#4B5563]" />
+                    <span>English</span>
+                    <ChevronDown size={12} className="text-[#4B5563]" />
                 </div>
-                <div style={{ color: "#D1501A", fontSize: "14px", fontWeight: "700", marginBottom: "8px" }}>Step {step} of 3</div>
-                <h2 style={{ color: "#541B08", fontSize: "clamp(22px, 4vw, 32px)", margin: "0 0 10px 0", fontWeight: "700", letterSpacing: "-0.5px" }}>{titles[step - 1]}</h2>
-                <p style={{ color: "#7D7D7D", fontSize: "clamp(14px, 3vw, 16px)", margin: "0 0 32px 0", fontWeight: "500" }}>{subtitles[step - 1]}</p>
-                <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+            </div>
+
+            {/* Header Titles (Centered) */}
+            <div className="text-center mb-4">
+                <h1 className="text-[#541B08] text-[26px] font-bold m-0 mb-1">Sponsor Registration</h1>
+                <p className="text-[#8C8C8C] text-sm m-0">Create your sponsor account in just a few minutes</p>
+            </div>
+
+            {/* Step Progress Bar */}
+            <div className="flex items-start sm:items-center justify-between mb-5 w-full max-w-[600px] relative px-2.5 box-border">
+                {/* Connecting Line for Mobile View (Absolute behind the circles) */}
+                <div className="absolute top-[18px] left-[40px] right-[40px] h-[1px] bg-[#E0A387] z-[1] sm:hidden" />
+
+                <StepBubble num={1} label="Personal Information" />
+                {/* Connecting line between Step 1 and Step 2 (Laptop View) */}
+                <div className="hidden sm:block flex-1 h-[1px] bg-[#E0A387] mx-5 -translate-y-3.5" />
+                <StepBubble num={2} label="Account Details" />
+                {/* Connecting line between Step 2 and Step 3 (Laptop View) */}
+                <div className="hidden sm:block flex-1 h-[1px] bg-[#E0A387] mx-5 -translate-y-3.5" />
+                <StepBubble num={3} label="OTP Verification" />
+            </div>
+
+            {/* Card Container */}
+            <div className="bg-white w-full max-w-[600px] rounded-xl py-5 sm:py-6 px-4 sm:px-8 box-border shadow-[0_6px_20px_rgba(0,0,0,0.03)] text-left border border-[#F3E8E2]">
+
+                {/* Form Title & Subtitle */}
+                <h2 className="text-[#541B08] text-[22px] font-bold m-0 mb-1">{titles[step - 1]}</h2>
+                <p className="text-[#8C8C8C] text-sm m-0 mb-5 font-normal">{subtitles[step - 1]}</p>
+
+                {/* Form Fields */}
+                <div className="flex flex-col gap-3.5">
                     {step === 1 && (
                         <>
-                            {/* =============================Personal Information Fields======================== */}
+                            {/* Full Name */}
                             <div>
-                                <label style={labelStyle}>Full Name <span style={{ color: '#D1501A' }}>*</span></label>
-                                <input
-                                    type="text" name="fullName" placeholder="Enter your Full Name"
-                                    style={getStyle("fullName")} value={form.fullName} onChange={handle}
-                                    onFocus={() => setFocused("fullName")} onBlur={() => setFocused("")} required
-                                />
+                                <label className={labelClass}>Full Name <span className="text-[#D1501A]">*</span></label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <User size={16} />
+                                    </span>
+                                    <input
+                                        type="text" name="fullName" placeholder="Enter your full name"
+                                        className={inputClass("fullName")} value={form.fullName} onChange={handle}
+                                        onFocus={() => setFocused("fullName")} onBlur={() => setFocused("")} required
+                                    />
+                                </div>
                             </div>
+
+                            {/* Mobile Number */}
                             <div>
-                                <label style={labelStyle}>Mobile Number <span style={{ color: '#D1501A' }}>*</span></label>
-                                <input
-                                    type="tel" name="mobile" placeholder="Enter your Mobile Number" maxLength="10" pattern="[6-9][0-9]{9}"
-                                    style={getStyle("mobile")} value={form.mobile} onChange={handle}
-                                    onFocus={() => setFocused("mobile")} onBlur={() => setFocused("")} required
-                                />
+                                <label className={labelClass}>Mobile Number <span className="text-[#D1501A]">*</span></label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Smartphone size={16} />
+                                    </span>
+                                    <input
+                                        type="tel" name="mobile" placeholder="Enter your mobile number" maxLength="10" pattern="[6-9][0-9]{9}"
+                                        className={inputClass("mobile")} value={form.mobile} onChange={handle}
+                                        onFocus={() => setFocused("mobile")} onBlur={() => setFocused("")} required
+                                    />
+                                </div>
                             </div>
+
+                            {/* State */}
                             <div>
-                                <label style={labelStyle}>City</label>
-                                <input
-                                    type="text" name="city" placeholder="Enter your City"
-                                    style={getStyle("city")} value={form.city} onChange={handle}
-                                    onFocus={() => setFocused("city")} onBlur={() => setFocused("")}
-                                />
-                            </div>
-                        </>
-                    )}
-                    {step === 2 && (
-                        <>
-                            {/* =============================Address Information Fields======================== */}
-                            <div>
-                                <label style={labelStyle}>State</label>
-                                <input
-                                    type="text" name="state" placeholder="Enter your State"
-                                    style={getStyle("state")} value={form.state} onChange={handle}
-                                    onFocus={() => setFocused("state")} onBlur={() => setFocused("")}
-                                />
-                            </div>
-                            <div>
-                                <label style={labelStyle}>District</label>
-                                <input
-                                    type="text" name="district" placeholder="Enter your District"
-                                    style={getStyle("district")} value={form.district} onChange={handle}
-                                    onFocus={() => setFocused("district")} onBlur={() => setFocused("")}
-                                />
-                            </div>
-                            <div>
-                                {/* ======================select programme center================= */}
-                                <label style={labelStyle}>Programme Center <span style={{ color: '#D1501A' }}>*</span></label>
-                                <div style={{ position: "relative" }}>
+                                <label className={labelClass}>State</label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Map size={16} />
+                                    </span>
                                     <select
-                                        name="centre" style={{ ...getStyle("centre"), appearance: "none", cursor: "pointer", color: form.centre ? "#333" : "#757575" }}
-                                        value={form.centre} onChange={handle}
-                                        onFocus={() => setFocused("centre")} onBlur={() => setFocused("")} required
+                                        name="state" className={`${inputClass("state")} appearance-none cursor-pointer ${form.state ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                        value={form.state} onChange={handle}
+                                        onFocus={() => setFocused("state")} onBlur={() => setFocused("")}
                                     >
-                                        <option value="" disabled>Select Programme Center</option>
-                                        <option value="Center A">Center A</option>
-                                        <option value="Center B">Center B</option>
-                                        <option value="Center C">Center C</option>
+                                        <option value="" disabled>Select your state</option>
+                                        {states.map(s => <option key={s} value={s}>{s}</option>)}
                                     </select>
-                                    <span style={{ position: "absolute", right: "16px", top: "20px", pointerEvents: "none" }}>
-                                        <svg width="12" height="7" viewBox="0 0 14 8" fill="none" stroke="#757575" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1L7 7L13 1" /></svg>
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <ChevronDown size={16} />
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* District */}
+                            <div>
+                                <label className={labelClass}>District</label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Building size={16} />
+                                    </span>
+                                    <select
+                                        name="district" className={`${inputClass("district")} appearance-none cursor-pointer ${form.district ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                        value={form.district} onChange={handle}
+                                        onFocus={() => setFocused("district")} onBlur={() => setFocused("")}
+                                    >
+                                        <option value="" disabled>Select your district</option>
+                                        {districts.map(d => <option key={d} value={d}>{d}</option>)}
+                                    </select>
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <ChevronDown size={16} />
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* City */}
+                            <div>
+                                <label className={labelClass}>City</label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Building size={16} />
+                                    </span>
+                                    <select
+                                        name="city" className={`${inputClass("city")} appearance-none cursor-pointer ${form.city ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                        value={form.city} onChange={handle}
+                                        onFocus={() => setFocused("city")} onBlur={() => setFocused("")}
+                                    >
+                                        <option value="" disabled>Select your city</option>
+                                        {cities.map(c => <option key={c} value={c}>{c}</option>)}
+                                    </select>
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <ChevronDown size={16} />
                                     </span>
                                 </div>
                             </div>
                         </>
                     )}
-                    {/* =============================Coupon Information Fields======================== */}
-                    {step === 3 && (
+
+                    {step === 2 && (
                         <>
+                            {/* Email Address */}
                             <div>
-                                <label style={labelStyle}>Number of coupons ( 1 coupon = ₹ 105 ) <span style={{ color: '#D1501A' }}>*</span></label>
+                                <label className={labelClass}>Email Address <span className="text-[#D1501A]">*</span></label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Mail size={16} />
+                                    </span>
+                                    <input
+                                        type="email" name="email" placeholder="Enter your email address"
+                                        className={inputClass("email")} value={form.email} onChange={handle}
+                                        onFocus={() => setFocused("email")} onBlur={() => setFocused("")} required
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Password */}
+                            <div>
+                                <label className={labelClass}>Password <span className="text-[#D1501A]">*</span></label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Lock size={16} />
+                                    </span>
+                                    <input
+                                        type="password" name="password" placeholder="Enter your password"
+                                        className={inputClass("password")} value={form.password} onChange={handle}
+                                        onFocus={() => setFocused("password")} onBlur={() => setFocused("")} required
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Select Programme Center */}
+                            <div>
+                                <label className={labelClass}>Select Programme Center <span className="text-[#D1501A]">*</span></label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Map size={16} />
+                                    </span>
+                                    <select
+                                        name="centre" className={`${inputClass("centre")} appearance-none cursor-pointer ${form.centre ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                        value={form.centre} onChange={handle}
+                                        onFocus={() => setFocused("centre")} onBlur={() => setFocused("")} required
+                                    >
+                                        <option value="" disabled>Select programme center</option>
+                                        <option value="Center A">Center A</option>
+                                        <option value="Center B">Center B</option>
+                                        <option value="Center C">Center C</option>
+                                    </select>
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <ChevronDown size={16} />
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Number of coupons */}
+                            <div>
+                                <label className={labelClass}>Number of coupons ( 1 coupon = ₹ 105 ) <span className="text-[#D1501A]">*</span></label>
                                 <input
                                     type="text" name="coupons" placeholder="Enter Number of coupons"
-                                    style={getStyle("coupons")} value={form.coupons} onChange={handle}
+                                    className={inputNoIconClass("coupons")} value={form.coupons} onChange={handle}
                                     onFocus={() => setFocused("coupons")} onBlur={() => setFocused("")} required
                                 />
                             </div>
+
+                            {/* Total Amount */}
                             <div>
-                                <label style={labelStyle}>Total Amount</label>
+                                <label className={labelClass}>Total Amount</label>
                                 <input
                                     type="text" readOnly placeholder="0.00"
-                                    style={{ ...getStyle("amount"), backgroundColor: "#FAFAFA", color: "#333" }} value={amount}
-                                    onFocus={() => setFocused("amount")} onBlur={() => setFocused("")}
+                                    className={`${inputNoIconClass("amount")} bg-[#FAFAFA] text-[#333]`} value={amount}
                                 />
                             </div>
+
+                            {/* Referral Code (Optional) */}
                             <div>
-                                <label style={labelStyle}>Referral Number</label>
-                                <input
-                                    type="text" name="referral" placeholder="Enter Referral Number"
-                                    style={getStyle("referral")} value={form.referral} onChange={handle}
-                                    onFocus={() => setFocused("referral")} onBlur={() => setFocused("")}
-                                />
+                                <label className={labelClass}>Referral Code (Optional)</label>
+                                <div className="relative">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                        <Building size={16} />
+                                    </span>
+                                    <input
+                                        type="text" name="referral" placeholder="Enter referral code (if any)"
+                                        className={inputClass("referral")} value={form.referral} onChange={handle}
+                                        onFocus={() => setFocused("referral")} onBlur={() => setFocused("")}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Warning Note */}
+                            <div className="text-[13px] leading-normal mt-1">
+                                <span className="text-[#D1501A] font-bold">Note : </span>
+                                <span className="text-[#8C8C8C]">Once a programme center is selected and registration is completed, it cannot be changed.</span>
+                            </div>
+                        </>
+                    )}
+
+                    {step === 3 && (
+                        <>
+                            <div className="text-center mb-2">
+                                <p className="text-[#541B08] text-[15px] m-0 mb-4 leading-normal">
+                                    We've sent a 4-digit verification code to your registered mobile number.
+                                </p>
+                            </div>
+
+                            {/* Masked Mobile Badge */}
+                            <div className="flex items-center gap-3 bg-[#FDF2EC] py-3 px-4 rounded-lg border border-[#FCDCCB] mb-6">
+                                <div className="w-8 h-8 rounded-md bg-white flex items-center justify-center border border-[#E6C9BC]">
+                                    <Smartphone size={16} className="text-[#D1501A]" />
+                                </div>
+                                <span className="text-[#541B08] text-sm font-semibold">
+                                    OTP sent to {getMaskedMobile()} (Demo OTP: <strong className="text-[#D1501A]">{generatedOtp}</strong>)
+                                </span>
+                            </div>
+
+                            {/* OTP Inputs */}
+                            <div>
+                                <label className="block text-black text-base font-bold text-left mb-1.5">Enter 4-digit OTP</label>
+                                <div className="flex gap-3 justify-between mt-3">
+                                    {otp.map((digit, idx) => (
+                                        <input
+                                            key={idx}
+                                            id={`otp-${idx}`}
+                                            type="text"
+                                            inputMode="numeric"
+                                            maxLength="1"
+                                            value={digit}
+                                            onChange={(e) => handleOtpChange(e.target.value, idx)}
+                                            onKeyDown={(e) => handleOtpKeyDown(e, idx)}
+                                            className={`w-[clamp(40px,10vw,54px)] h-[clamp(40px,10vw,54px)] rounded-lg text-center text-lg font-bold text-[#541B08] outline-none bg-white box-border border ${focused === `otp-${idx}` ? 'border-[1.5px] border-[#D1501A]' : 'border-[#D9D9D9]'
+                                                }`}
+                                            onFocus={() => setFocused(`otp-${idx}`)}
+                                            onBlur={() => setFocused("")}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Timer Block */}
+                            <div className="flex items-center justify-center gap-1.5 mt-6 text-[#D1501A] text-sm font-bold">
+                                <Clock size={16} />
+                                {timeLeft > 0 ? (
+                                    <span>Resend OTP in {formatTime(timeLeft)}</span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const code = Math.floor(1000 + Math.random() * 9000).toString();
+                                            setGeneratedOtp(code);
+                                            setTimeLeft(30);
+                                        }}
+                                        className="bg-transparent border-none text-[#D1501A] font-bold p-0 cursor-pointer"
+                                    >
+                                        Resend OTP
+                                    </button>
+                                )}
                             </div>
                         </>
                     )}
                 </div>
-                <div style={{ display: "flex", justifyContent: step === 1 ? "flex-end" : "space-between", marginTop: "40px" }}>
+
+                {/* Footer Buttons */}
+                <div className={`flex gap-4 mt-6 ${step === 1 ? 'justify-stretch' : 'justify-between'}`}>
                     {step > 1 && (
                         <button
                             onClick={() => setStep(step - 1)}
                             onMouseEnter={() => setHoverBtn("back")}
                             onMouseLeave={() => setHoverBtn("")}
-                            style={{
-                                backgroundColor: hoverBtn === "back" ? "#FFF3EE" : "#FFF", color: "#D1501A", border: "1px solid #D1501A",
-                                padding: "12px 28px", borderRadius: "8px", fontSize: "15px", fontWeight: "700",
-                                cursor: "pointer", display: "flex", alignItems: "center", gap: "8px",
-                                transition: "all 0.2s"
-                            }}
+                            className={`border border-[#D1501A] text-[#D1501A] py-2.5 px-6 rounded-lg text-sm font-bold cursor-pointer flex items-center gap-2 transition-all duration-200 ${hoverBtn === "back" ? "bg-[#FFF3EE]" : "bg-white"
+                                }`}
                         >
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 7H3M7 3L3 7L7 11" /></svg>
+                            <ArrowLeft size={14} />
                             Back
                         </button>
                     )}
@@ -248,18 +480,30 @@ export default function Signup({ onLoginClick }) {
                         onClick={handleNext}
                         onMouseEnter={() => setHoverBtn("next")}
                         onMouseLeave={() => setHoverBtn("")}
-                        style={{
-                            backgroundColor: hoverBtn === "next" ? "#BE4513" : "#D1501A", color: "#FFF", border: "none",
-                            padding: "12px 28px", borderRadius: "8px", fontSize: "15px", fontWeight: "700",
-                            cursor: "pointer", display: "flex", alignItems: "center", gap: "8px",
-                            transition: "all 0.2s",
-                            boxShadow: "0 4px 12px rgba(209, 80, 26, 0.2)"
-                        }}
+                        className={`text-white border-none py-2.5 px-6 rounded-lg text-sm font-bold cursor-pointer flex items-center justify-center gap-2 transition-all duration-200 shadow-[0_4px_12px_rgba(209,80,26,0.2)] ${hoverBtn === "next" ? "bg-[#BE4513]" : "bg-[#D1501A]"
+                            } ${step === 1 ? "flex-1" : "flex-initial"}`}
                     >
-                        {step < 3 ? "Next" : "Pay Amount"}
-                        {step < 3 && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7H11M7 3L11 7L7 11" /></svg>}
+                        {step < 3 ? "Save & Continue" : "Verify & Register"}
+                        <ArrowRight size={16} />
                     </button>
                 </div>
+            </div>
+
+            {/* Bottom Footer Login Link */}
+            <div className="mt-6 text-center">
+                <span className="text-[#7D7D7D] text-sm font-medium">
+                    Already have an account?{" "}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (onLoginClick) onLoginClick();
+                            else navigate("/login");
+                        }}
+                        className="text-[#D1501A] font-bold bg-transparent border-none p-0 cursor-pointer"
+                    >
+                        Login
+                    </button>
+                </span>
             </div>
         </div>
     );

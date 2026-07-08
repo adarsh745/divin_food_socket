@@ -1,39 +1,128 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import Layout from "../components/layout/Layout";
-import POSTransactionReport from "../pages/POSTransactionReport";
-import SponsorDashboard from "../pages/SponsorDashboard";
-import ProgrammeCenter from "../pages/ProgrammeCenter";
-import TransferCoupons from "../pages/TransferCoupons";
-import TransferCouponsList from "../pages/TransferCoupon List";
-import FacilityTransaction from "../pages/FacilityTransaction";
-import CouponRedeemedReport from "../pages/CouponRedeemedReport";
-import FacilityCenter from "../pages/FacilityCenter";
-import SponsorListPage from "../pages/SponsorListPage";
-import AdminDashboard from "../pages/AdminDashboard";
+import POSTransactionReport from "../pages/admin/POSTransactionReport";
+import SponsorDashboard from "../pages/sponsor/SponsorDashboard";
+import ProgrammeCenter from "../pages/admin/ProgrammeCenter";
+import TransferCoupons from "../pages/admin/TransferCoupons";
+import TransferCouponsList from "../pages/admin/TransferCoupon List";
+import FacilityTransaction from "../pages/admin/FacilityTransaction";
+import CouponRedeemedReport from "../pages/admin/CouponRedeemedReport";
+import FacilityCenter from "../pages/admin/FacilityCenter";
+import SponsorListPage from "../pages/admin/SponsorListPage";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
+import Logout from "../pages/admin/Logout";
+import RedeemCoupon from "../pages/admin/RedeemCoupon";
+import LoginPage from "../pages/Login";
+import Signup from "../pages/Signup";
+import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
 import CouponPurchasedReport from "../pages/CouponPurchasedReport"
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
+// import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import ConstituencyList from "../pages/ConstituencyList";
+import CouponPurchaseList from "../pages/CouponPurchaseList";
+
+
+// Helper component to redirect authenticated users away from public-only routes
+function PublicRoute({ children }) {
+  const userStr = localStorage.getItem("auth_user");
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      if (user.role === "admin") {
+        return <Navigate to="/admin-dashboard" replace />;
+      } else if (user.role === "sponsor") {
+        return <Navigate to="/sponsor-dashboard" replace />;
+      }
+    } catch (e) {
+      localStorage.removeItem("auth_user");
+    }
+  }
+  return children;
+}
+
+// Helper component to restrict routes by role
+function ProtectedRoute({ allowedRoles }) {
+  const userStr = localStorage.getItem("auth_user");
+  if (!userStr) {
+    return <Navigate to="/login" replace />;
+  }
+  try {
+    const user = JSON.parse(userStr);
+    if (!allowedRoles.includes(user.role)) {
+      return <Navigate to={user.role === "admin" ? "/admin-dashboard" : "/sponsor-dashboard"} replace />;
+    }
+    return <Outlet />;
+  } catch (e) {
+    localStorage.removeItem("auth_user");
+    return <Navigate to="/login" replace />;
+  }
+}
+
+// Helper component for the root path '/' redirect
+function RootRedirect() {
+  const userStr = localStorage.getItem("auth_user");
+  if (!userStr) {
+    return <Navigate to="/login" replace />;
+  }
+  try {
+    const user = JSON.parse(userStr);
+    if (user.role === "admin") {
+      return <Navigate to="/admin-dashboard" replace />;
+    } else if (user.role === "sponsor") {
+      return <Navigate to="/sponsor-dashboard" replace />;
+    }
+  } catch (e) {
+    localStorage.removeItem("auth_user");
+  }
+  return <Navigate to="/login" replace />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Public-only routes */}
+      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+
+      {/* Protected routes wrapped in Layout */}
       <Route element={<Layout />}>
-        <Route path="/" element={<AdminDashboard />} />
-        <Route path="/admin-dashboard" element={<AdminDashboard />} />
-        <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
-        <Route path="/programme-center" element={<ProgrammeCenter />} />
-        <Route path="/transfer-coupons" element={<TransferCoupons />} />
-        <Route path="/transfer-coupons-list" element={<TransferCouponsList />} />
-        <Route path="/pos-transaction" element={<POSTransactionReport />} />
-        <Route path="/facility-transaction" element={<FacilityTransaction />} />
-        <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
-        <Route path="/facility-center" element={<FacilityCenter />} />
-        <Route path="/sponsor-list" element={<SponsorListPage />} />
-        <Route path="/constituencies" element={<ConstituencyList />} />
-        <Route path="/delete-account" element={<DeleteAccount />} />
-        <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />
-        <Route path="/transfer-coupon-sponsor" element={<TransferCouponSponsor />} />
+        {/* Default Landing Page */}
+        <Route path="/" element={<RootRedirect />} />
+
+        {/* Admin-only Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/programme-center" element={<ProgrammeCenter />} />
+          <Route path="/transfer-coupons" element={<TransferCoupons />} />
+          <Route path="/transfer-coupons-list" element={<TransferCouponsList />} />
+          <Route path="/pos-transaction" element={<POSTransactionReport />} />
+          <Route path="/facility-transaction" element={<FacilityTransaction />} />
+          <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
+          <Route path="/facility-center" element={<FacilityCenter />} />
+          <Route path="/sponsor-list" element={<SponsorListPage />} />
+          <Route path="/coupon-purchased" element={<CouponPurchasedReport />} />
+          <Route path="/coupon-purchased-report" element={<CouponPurchasedReport />} />
+          <Route path="/redeem-coupon" element={<RedeemCoupon />} />
+          <Route path="/constituencies" element={<ConstituencyList />} />
+        </Route>
+
+        {/* Sponsor-only Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["sponsor"]} />}>
+          <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
+          <Route path="/coupon-purchased-list" element={<CouponPurchaseList />} />
+          <Route path="/sponsor-coupon-history" element={<SponsorCouponHistory />} />
+          <Route path="/delete-account" element={<DeleteAccount />} />
+        </Route>
+
+        {/* Shared Protected routes */}
+        <Route path="/logout" element={<Logout />} />
       </Route>
+
+      {/* Fallback wildcard to root */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
+//sandhya

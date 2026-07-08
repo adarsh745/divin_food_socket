@@ -3,17 +3,14 @@ import {
   Building2,
   ArrowRightLeft,
   Users,
-  ShoppingCart,
   History,
   MapPin,
   RefreshCcw,
   Map,
-  Database,
-  Printer,
-  Trash2,
   LogOut,
   ChevronRight,
   X,
+  ClipboardList,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -23,7 +20,6 @@ const sidebarMenus = [
     path: "/admin-dashboard",
     icon: LayoutDashboard,
   },
-
   {
     title: "Sponsor Dashboard",
     path: "/sponsor-dashboard",
@@ -33,6 +29,11 @@ const sidebarMenus = [
     title: "Programme Center",
     path: "/programme-center",
     icon: Building2,
+  },
+  {
+    title: "Coupon Purchased List",
+    path: "/coupon-purchased-list",
+    icon: ClipboardList,
   },
   {
     title: "Transfer Coupons",
@@ -45,33 +46,23 @@ const sidebarMenus = [
     icon: ArrowRightLeft,
   },
   {
-    title: "Transfer Coupon Sponsor",
-    path: "/transfer-coupon-sponsor",
-    icon: ArrowRightLeft,
-  },
-  {
     title: "Sponsor List",
     path: "/sponsor-list",
     icon: Users,
   },
   {
-    title: "Sponsor Purchase",
-    path: "/sponsor-purchase",
-    icon: ShoppingCart,
-  },
-  {
-    title: "Coupon Purchased",
+    title: "Coupon Purchased Report",
     path: "/coupon-purchased-report",
     icon: ChevronRight,
   },
   {
-    title: "Coupon Redeemed",
+    title: "Coupon Redeemed Report",
     path: "/coupon-redeemed-report",
     icon: ChevronRight,
   },
   {
-    title: "Shubhayatra Redemptions",
-    path: "/redemptions",
+    title: "Redeem Coupon",
+    path: "/redeem-coupon",
     icon: ChevronRight,
   },
   {
@@ -81,7 +72,7 @@ const sidebarMenus = [
   },
   {
     title: "Sponsor Coupon History",
-    path: "/history",
+    path: "/sponsor-coupon-history",
     icon: History,
   },
   {
@@ -100,23 +91,53 @@ const sidebarMenus = [
     icon: Map,
   },
   {
-    title: "Temporary Data",
-    path: "/temporary-data",
-    icon: Database,
-  },
-  {
-    title: "Print Pass",
-    path: "/print-pass",
-    icon: Printer,
-  },
-  {
     title: "Delete Account",
     path: "/delete-account",
-    icon: Trash2,
+    icon: ChevronRight,
   },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+  const userStr = localStorage.getItem("auth_user");
+  let userRole = "";
+  try {
+    if (userStr) {
+      userRole = JSON.parse(userStr).role;
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  const filteredMenus = sidebarMenus.filter(menu => {
+    if (userRole === "admin") {
+      return [
+        "/admin-dashboard",
+        "/programme-center",
+        "/transfer-coupons",
+        "/transfer-coupons-list",
+        "/sponsor-list",
+        "/coupon-purchased-report",
+        "/coupon-redeemed-report",
+        "/redeem-coupon",
+        "/pos-transaction",
+        "/facility-center",
+        "/facility-transaction",
+        "/constituencies"
+      ].includes(menu.path);
+    } else if (userRole === "sponsor") {
+      return [
+        "/sponsor-dashboard",
+        "/coupon-purchased-list",
+        "/sponsor-coupon-history",
+        "/delete-account"
+      ].includes(menu.path);
+    }
+    return false;
+  });
+
+  const roleName = userRole === "admin" ? "Admin" : userRole === "sponsor" ? "Sponsor" : "";
+  const initialLetter = roleName ? roleName.charAt(0) : "";
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -127,46 +148,43 @@ export default function Sidebar({ isOpen, onClose }) {
         />
       )}
 
-      {/* Sidebar Content */}
+      {/* Sidebar */}
       <aside
         className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col bg-[#6E220B] text-white transition-transform duration-300 ease-in-out
         ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
-
         {/* Logo */}
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div className="flex items-center gap-4">
             <div className="flex h-10 w-10 items-center justify-center rounded bg-white font-bold text-xl text-[#6E220B]">
-              A
+              {initialLetter}
             </div>
             <h2 className="text-3xl font-semibold tracking-wide">
-              Admin
+              {roleName}
             </h2>
           </div>
 
-          {/* Mobile Close Button */}
           <button
             onClick={onClose}
-            className="lg:hidden text-white/70 hover:text-white transition-colors"
+            className="lg:hidden text-white/70 hover:text-white"
           >
             <X size={24} />
           </button>
         </div>
 
         {/* Menu */}
-        <div
-          className="flex-1 overflow-y-auto py-4 sidebar-scroll"
-        >
-          {sidebarMenus.map(({ title, path, icon: Icon }) => (
+        <div className="flex-1 overflow-y-auto py-4 sidebar-scroll">
+          {filteredMenus.map(({ title, path, icon: Icon }) => (
             <NavLink
               key={path}
               to={path}
-              onClick={() => setIsOpen(false)}
+              end={path === "/admin-dashboard" || path === "/sponsor-dashboard"}
+              onClick={onClose}
               className={({ isActive }) =>
-                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200
-              ${isActive
-                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                  : "border-l-4 border-transparent hover:bg-white/5"
+                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200 ${
+                  isActive
+                    ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                    : "border-l-4 border-transparent hover:bg-white/5"
                 }`
               }
             >
@@ -174,7 +192,6 @@ export default function Sidebar({ isOpen, onClose }) {
                 size={20}
                 className="text-white/90 group-hover:text-orange-300"
               />
-
               <span>{title}</span>
             </NavLink>
           ))}
@@ -182,10 +199,21 @@ export default function Sidebar({ isOpen, onClose }) {
 
         {/* Logout */}
         <div className="border-t border-white/10 p-4">
-          <button className="flex w-full items-center gap-4 px-2 py-2 hover:text-orange-300 transition cursor-pointer">
+          <NavLink
+            to="/logout"
+            onClick={() => {
+              localStorage.removeItem("auth_user");
+              onClose();
+            }}
+            className={({ isActive }) =>
+              `flex items-center gap-4 px-2 py-2 transition ${
+                isActive ? "text-orange-300" : "hover:text-orange-300"
+              }`
+            }
+          >
             <LogOut size={20} />
-            Logout
-          </button>
+            <span>Logout</span>
+          </NavLink>
         </div>
       </aside>
     </>

@@ -17,6 +17,8 @@ import LoginPage from "../pages/Login";
 import Signup from "../pages/Signup";
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
+import CouponPurchasedReport from "../pages/CouponPurchasedReport"
+import TransferCouponSponsor from "../pages/transferCouponSponsor";
 // import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";

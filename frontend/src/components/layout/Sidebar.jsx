@@ -25,6 +25,11 @@ const sidebarMenus = [
     path: "/sponsor-dashboard",
     icon: LayoutDashboard,
   },
+   {
+  title: "Buy Coupons",
+  path: "/buy-coupons",
+  icon: ClipboardList,
+},
   {
     title: "Programme Center",
     path: "/programme-center",
@@ -95,6 +100,7 @@ const sidebarMenus = [
     path: "/delete-account",
     icon: ChevronRight,
   },
+ 
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -127,6 +133,7 @@ export default function Sidebar({ isOpen, onClose }) {
     } else if (userRole === "sponsor") {
       return [
         "/sponsor-dashboard",
+         "/buy-coupons",
         "/coupon-purchased-list",
         "/sponsor-coupon-history",
         "/delete-account"

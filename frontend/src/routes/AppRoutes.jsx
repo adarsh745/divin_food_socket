@@ -17,12 +17,10 @@ import LoginPage from "../pages/Login";
 import Signup from "../pages/Signup";
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
-import CouponPurchasedReport from "../pages/CouponPurchasedReport"
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
-// import CouponPurchasedReport from "../pages/CouponPurchasedReport";
 import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
-
+import BuyCoupons from "../pages/BuyCoupons";
 
 // Helper component to redirect authenticated users away from public-only routes
 function PublicRoute({ children }) {
@@ -114,6 +112,7 @@ export default function AppRoutes() {
           <Route path="/coupon-purchased-list" element={<CouponPurchaseList />} />
           <Route path="/sponsor-coupon-history" element={<SponsorCouponHistory />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
+          <Route path="/buy-coupons" element={<BuyCoupons />} />
         </Route>
 
         {/* Shared Protected routes */}

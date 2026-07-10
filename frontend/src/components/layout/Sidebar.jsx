@@ -30,6 +30,11 @@ const sidebarMenus = [
   path: "/buy-coupons",
   icon: ClipboardList,
 },
+ {
+  title: "My Coupons",
+  path: "/my-coupons",
+  icon: ClipboardList,
+},
   {
     title: "Programme Center",
     path: "/programme-center",
@@ -134,6 +139,7 @@ export default function Sidebar({ isOpen, onClose }) {
       return [
         "/sponsor-dashboard",
          "/buy-coupons",
+         "/my-coupons",
         "/coupon-purchased-list",
         "/sponsor-coupon-history",
         "/delete-account"

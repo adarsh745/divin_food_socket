@@ -16,6 +16,7 @@ export const DataTable = ({
   rowBgOddClass = "bg-[#FDEBD0]",
   searchPlaceholder = "Search",
   renderMobileCard,
+  cellClassName = "px-6 py-4",
 }) => {
   // Local states
   const [tableData, setTableData] = useState([]);
@@ -162,8 +163,7 @@ export const DataTable = ({
                 <th
                   key={column.key}
                   onClick={() => column.sortable !== false && handleSort(column.key)}
-                  className={`px-6 py-4 text-sm font-semibold border-r border-b last:border-r-0 select-none ${headerCellClassName} ${column.sortable !== false ? "cursor-pointer" : ""
-                    }`}
+                  className={`text-sm font-semibold border-r border-b last:border-r-0 select-none ${headerCellClassName} ${column.sortable !== false ? "cursor-pointer" : ""} ${cellClassName}`}
                 >
                   <div className={`flex items-center gap-1.5 ${column.align === "center" ? "justify-center" : column.align === "right" ? "justify-end" : "justify-start"}`}>
                     <span>{column.title}</span>
@@ -174,12 +174,12 @@ export const DataTable = ({
                 </th>
               ))}
               {showToggle && (
-                <th className={`px-6 py-4 text-sm font-semibold border-b border-r last:border-r-0 select-none ${headerCellClassName}`}>
+                <th className={`text-sm font-semibold border-b border-r last:border-r-0 select-none ${headerCellClassName} ${cellClassName}`}>
                   Status
                 </th>
               )}
               {showActions && (
-                <th className={`px-6 py-4 text-sm font-semibold border-b last:border-r-0 select-none ${headerCellClassName}`}>
+                <th className={`text-sm font-semibold border-b last:border-r-0 select-none ${headerCellClassName} ${cellClassName}`}>
                   Actions
                 </th>
               )}
@@ -216,7 +216,7 @@ export const DataTable = ({
                       return (
                         <td
                           key={column.key || colIdx}
-                          className={`px-6 py-4 text-sm font-medium border-r border-b border-gray-200 last:border-r-0 ${alignment}`}
+                          className={`text-sm font-medium border-r border-b border-gray-200 last:border-r-0 ${alignment} ${cellClassName}`}
                         >
                           {content}
                         </td>
@@ -225,7 +225,7 @@ export const DataTable = ({
 
                     {/* Status (For backward compatibility) */}
                     {showToggle && (
-                      <td className="px-6 py-4 border-r border-b border-gray-200">
+                      <td className={`border-r border-b border-gray-200 ${cellClassName}`}>
                         <button
                           onClick={() => handleToggle(globalIndex, row.id, row.status)}
                           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${row.status ? "bg-[#D35219]" : "bg-gray-300"
@@ -241,7 +241,7 @@ export const DataTable = ({
 
                     {/* Actions (For backward compatibility) */}
                     {showActions && (
-                      <td className="px-6 py-4 relative border-b border-gray-200">
+                      <td className={`relative border-b border-gray-200 ${cellClassName}`}>
                         <button
                           data-action-toggle="true"
                           onClick={() => setOpenActionIndex(openActionIndex === globalIndex ? null : globalIndex)}
@@ -442,22 +442,13 @@ export const DataTable = ({
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            {/* Page number buttons */}
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-              const isActive = currentPage === page;
-              return (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`w-8 h-8 flex items-center justify-center text-sm font-semibold rounded-lg border transition-all duration-300 cursor-pointer ${isActive
-                      ? "bg-[#D35219] text-white border-[#D35219] shadow-xs"
-                      : "bg-white text-[#D35219] border-[#FDEBD0] hover:bg-[#FDEBD0]/50"
-                    }`}
-                >
-                  {page}
-                </button>
-              );
-            })}
+            {/* Page number button */}
+            <button
+              disabled
+              className="w-8 h-8 flex items-center justify-center text-sm font-semibold rounded-lg border bg-[#D35219] text-white border-[#D35219]"
+            >
+              {currentPage}
+            </button>
 
             {/* Next page */}
             <button

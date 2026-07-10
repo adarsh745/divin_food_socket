@@ -11,40 +11,160 @@ import {
   ChevronRight,
   Store,
   ArrowRight,
+  ShoppingCart,
+  CheckCircle,
+  Wallet,
+  Star,
+  Users,
+  Home,
+  Gift,
+  Activity,
+  User,
 } from 'lucide-react';
+import { DataTable } from '../../components/DataTable';
+import api from '../../../services/api';
+
 
 const MONTHS = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December',
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
-const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 const STATS_CARDS = [
-  { id: 'purchased',       label: 'Purchased Coupon',       value: 1, icon: Ticket,          subtitle: 'Foodbank : 1  Sponsor : 0' },
-  { id: 'transferred',     label: 'Transferred Coupon',     value: 1, icon: ArrowRightLeft,   subtitle: '' },
-  { id: 'redeemed-sponsor',label: 'Redeemed Sponsor Coupon',value: 0, icon: Store,            subtitle: '' },
-  { id: 'redeemed-foodbank',label:'Redeemed Foodbank Coupon',value: 0, icon: Building2,       subtitle: '' },
-  { id: 'sponsor-coupon',  label: 'Sponsor Coupon',         value: 0, icon: CircleDollarSign, subtitle: '' },
-  { id: 'foodbank-coupon', label: 'Foodbank Coupon',        value: 1, icon: Package,          subtitle: '' },
+  { id: 'purchased', label: 'Total Purchased', value: '12,500', icon: ShoppingCart, subtitle: 'Coupons' },
+  { id: 'redeemed', label: 'Total Redeemed', value: '8,500', icon: CheckCircle, subtitle: 'Coupons' },
+  { id: 'foodbank', label: 'Remaining in Food Bank', value: '2,350', icon: Building2, subtitle: 'Coupons' },
+  { id: 'wallet', label: 'Remaining in Sponsor Wallet', value: '1,800', icon: Wallet, subtitle: 'Coupons' },
+  { id: 'points', label: 'Reward Points Balance', value: '7,450', icon: Star, subtitle: 'Points' },
+  { id: 'referral', label: 'Referral Count', value: '28', icon: Users, subtitle: 'Friends' },
+  { id: 'balance', label: 'Sponsor Wallet Balance', value: '24,560', icon: Home, subtitle: 'Friends' },
+  { id: 'conversion', label: 'Coupons Earned via Reward Conversion', value: '1,250', icon: Gift, subtitle: 'Coupons' },
 ];
 
-function getDaysInMonth(y, m)    { return new Date(y, m + 1, 0).getDate(); }
+const columns = [
+  { key: "id", title: "Coupon ID", sortable: true, render: (val) => val },
+  { key: "couponType", title: "Coupon Type", sortable: true },
+  { key: "purchasedOn", title: "Purchased On", sortable: true },
+  { key: "assignedTo", title: "Assigned To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
+  { key: "transferredTo", title: "Transferred To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
+  { key: "redeemedOn", title: "Redeemed On", sortable: true, render: (val) => val || <span className="text-black-300 ">-</span> },
+  {
+    key: "status",
+    title: "Status",
+    sortable: true,
+    render: (val) => {
+      let bg = "bg-gray-100 text-gray-800 border-gray-200";
+      if (val === "Redeemed") bg = "bg-[#D4EFDF] text-[#196F3D] border-[#A9DFBF]";
+      else if (val === "Transferred") bg = "bg-[#D6EAF8] text-[#1F618D] border-[#AED6F1]";
+      else if (val === "Assigned") bg = "bg-[#FCF3CF] text-[#B7950B] border-[#F9E79F]";
+      else if (val === "In Wallet") bg = "bg-[#E5E7E9] text-[#5D6D7E] border-[#D5D8DC]";
+
+      return (
+        <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${bg}`}>
+          {val}
+        </span>
+      );
+    }
+  },
+  { key: "utilisation", title: "Utilisation", sortable: true },
+  {
+    key: "action",
+    title: "Action",
+    sortable: false,
+    render: (_, row) => (
+      <button
+        // onClick={() => alert(`Details for ${row.id}`)}
+        className="text-[#D35219] hover:text-[#A03D12] text-sm font-semibold cursor-pointer border-none bg-transparent"
+      >
+        View Details
+      </button>
+    )
+  }
+];
+
+const MOCK_COUPONS = Array.from({ length: 25 }, (_, idx) => {
+  const num = String(idx + 1).padStart(6, '0');
+  const statuses = ["Redeemed", "Transferred", "Assigned", "In Wallet"];
+  const status = statuses[idx % statuses.length];
+  
+  return {
+    id: `CPN-24-${num}`,
+    couponType: idx % 3 === 0 ? "₹100 Meal Coupon" : "₹50 Meal Coupon",
+    purchasedOn: `${20 + (idx % 10)} May 2024`,
+    assignedTo: status === "In Wallet" ? "" : (idx % 2 === 0 ? "Hope" : "Bright Future"),
+    transferredTo: status === "Redeemed" || status === "Transferred" ? (idx % 2 === 0 ? "City Care" : "Kind Hearts") : "",
+    redeemedOn: status === "Redeemed" ? `${22 + (idx % 5)} May 2024` : "",
+    status: status,
+    utilisation: status === "Redeemed" ? "1 / 1" : "0 / 1"
+  };
+});
+
+const QUICK_ACTIONS = [
+  { label: 'Buy Coupons', icon: ShoppingCart },
+  { label: 'My Coupons', icon: Ticket },
+  { label: 'Coupon Tracking', icon: Activity },
+  { label: 'Transfer Coupons', icon: ArrowRightLeft },
+  { label: 'Referral & Reward Points', icon: Star },
+  { label: 'Profile', icon: User },
+  { label: 'Special Occasion Coupons', icon: Gift },
+];
+
+function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
 function getFirstDayOfWeek(y, m) { return new Date(y, m, 1).getDay(); }
 
 export default function SponsorDashboard() {
   const [selectedDate, setSelectedDate] = useState(new Date('2025-05-24'));
   const [showCalendar, setShowCalendar] = useState(false);
-  const [hoveredCard,  setHoveredCard]  = useState(null);
+  const [hoveredCard, setHoveredCard] = useState(null);
+
+  //KPI cards n TableCoupons store States 
+  const [summary, setSummary] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+
+
+
 
   // Calendar view states
-  const [viewYear,  setViewYear]  = useState(selectedDate.getFullYear());
+  const [viewYear, setViewYear] = useState(selectedDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(selectedDate.getMonth());
-  const [calView,   setCalView]   = useState('days'); // 'days' | 'months' | 'years'
-  const [yearBase,  setYearBase]  = useState(Math.floor(selectedDate.getFullYear() / 12) * 12);
+  const [calView, setCalView] = useState('days'); // 'days' | 'months' | 'years'
+  const [yearBase, setYearBase] = useState(Math.floor(selectedDate.getFullYear() / 12) * 12);
 
-  const calendarRef   = useRef(null);
+  const calendarRef = useRef(null);
   const dateButtonRef = useRef(null);
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
+
+  //for get KPI fetchDashboardSummary
+  const fetchDashboardSummary = async () => {
+    try {
+      const res = await api.get("/dashboard/summary");
+      setSummary(res.data);
+    } catch (err) {
+      console.error("Error fetching dashboard summary:", err);
+    }
+  };
+
+
+
+  //for get the Sponcer Cuponse Data 
+  const fetchCouponHistory = async () => {
+    try {
+      const res = await api.get("/coupon-history");
+
+      setCoupons(res.data.data);
+    } catch (err) {
+      console.error("Error fetching coupon history:", err);
+    }
+  };
+
+  //combine useEffect for KPI n CouponHistory 
+  useEffect(() => {
+    fetchDashboardSummary();
+    fetchCouponHistory();
+  }, []);
+
+
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth);
@@ -66,7 +186,7 @@ export default function SponsorDashboard() {
   const today = new Date();
   const daysCount = getDaysInMonth(viewYear, viewMonth);
   const firstWeekDay = getFirstDayOfWeek(viewYear, viewMonth);
-  
+
   const cells = [];
   for (let i = 0; i < firstWeekDay; i++) cells.push(null);
   for (let d = 1; d <= daysCount; d++) cells.push(d);
@@ -179,9 +299,8 @@ export default function SponsorDashboard() {
                         setViewMonth(i);
                         setCalView('days');
                       }}
-                      className={`py-2 px-1 rounded-lg text-[13px] transition-colors cursor-pointer ${
-                        viewMonth === i ? 'bg-[#691E0B] text-white font-bold' : 'text-[#691E0B] hover:bg-[#F5DDD4]'
-                      }`}
+                      className={`py-2 px-1 rounded-lg text-[13px] transition-colors cursor-pointer ${viewMonth === i ? 'bg-[#691E0B] text-white font-bold' : 'text-[#691E0B] hover:bg-[#F5DDD4]'
+                        }`}
                     >
                       {m.slice(0, 3)}
                     </button>
@@ -199,9 +318,8 @@ export default function SponsorDashboard() {
                         setViewYear(y);
                         setCalView('months');
                       }}
-                      className={`py-2 px-1 rounded-lg text-[13px] transition-colors cursor-pointer ${
-                        viewYear === y ? 'bg-[#691E0B] text-white font-bold' : 'text-[#691E0B] hover:bg-[#F5DDD4]'
-                      }`}
+                      className={`py-2 px-1 rounded-lg text-[13px] transition-colors cursor-pointer ${viewYear === y ? 'bg-[#691E0B] text-white font-bold' : 'text-[#691E0B] hover:bg-[#F5DDD4]'
+                        }`}
                     >
                       {y}
                     </button>
@@ -230,15 +348,13 @@ export default function SponsorDashboard() {
                             setShowCalendar(false);
                           }
                         }}
-                        className={`aspect-square w-full rounded-lg text-[13px] transition-colors ${
-                          d ? 'cursor-pointer' : 'cursor-default text-transparent'
-                        } ${
-                          isSelected(d)
+                        className={`aspect-square w-full rounded-lg text-[13px] transition-colors ${d ? 'cursor-pointer' : 'cursor-default text-transparent'
+                          } ${isSelected(d)
                             ? 'bg-[#691E0B] text-white font-bold'
                             : isTodayDate(d)
-                            ? 'bg-[#FDE9D9] text-[#D35219] font-semibold hover:bg-[#F5DDD4]'
-                            : 'text-[#691E0B] hover:bg-[#F5DDD4]'
-                        }`}
+                              ? 'bg-[#FDE9D9] text-[#D35219] font-semibold hover:bg-[#F5DDD4]'
+                              : 'text-[#691E0B] hover:bg-[#F5DDD4]'
+                          }`}
                       >
                         {d || ''}
                       </button>
@@ -267,7 +383,7 @@ export default function SponsorDashboard() {
       </div>
 
       {/* ── Stat Cards Grid ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {STATS_CARDS.map(card => {
           const Icon = card.icon;
           return (
@@ -276,50 +392,69 @@ export default function SponsorDashboard() {
               onMouseEnter={() => setHoveredCard(card.id)}
               onMouseLeave={() => setHoveredCard(null)}
               aria-label={card.label}
-              className={`rounded-2xl bg-white border border-[#e8ddd8] border-t-[3px] border-t-[#D35219] cursor-default transition-all duration-[250ms] ease-out ${
-                hoveredCard === card.id
-                  ? 'shadow-[0_10px_32px_rgba(211,82,25,0.16),0_4px_12px_rgba(0,0,0,0.07)] -translate-y-1'
-                  : 'shadow-[0_2px_8px_rgba(0,0,0,0.05)] translate-y-0'
-              }`}
+              className={`rounded-xl bg-white border border-[#e8ddd8] border-t-[3px] border-t-[#D35219] cursor-default transition-all duration-[250ms] ease-out p-3.5 flex flex-col justify-between ${hoveredCard === card.id
+                ? 'shadow-[0_8px_24px_rgba(211,82,25,0.1),0_2px_8px_rgba(0,0,0,0.04)] -translate-y-0.5'
+                : 'shadow-[0_2px_6px_rgba(0,0,0,0.03)] translate-y-0'
+                }`}
             >
-              <div className="px-5 pt-[18px] pb-4">
-                {/* Value + Icon */}
-                <div className="flex items-start justify-between mb-2.5">
-                  <span className="text-[44px] font-bold leading-none text-[#D35219]">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[26px] font-bold leading-tight text-[#D35219]">
                     {card.value}
                   </span>
-                  <div className="w-[42px] h-[42px] rounded-full bg-[#FEE8D8] flex items-center justify-center shrink-0">
-                    <Icon size={20} className="text-[#D35219]" />
-                  </div>
-                </div>
-
-                {/* Label */}
-                <h2 className="text-base font-semibold text-[#691E0B] m-0 mb-1 leading-snug">
-                  {card.label}
-                </h2>
-
-                {/* Subtitle */}
-                {card.subtitle && (
-                  <p className="text-xs text-[#D35219] m-0 font-medium">
+                  <h2 className="text-[13px] font-bold text-[#4A2E2B] mt-1 mb-0.5 leading-snug">
+                    {card.label}
+                  </h2>
+                  <p className="text-[10px] text-[#D35219] m-0 font-semibold uppercase tracking-wider">
                     {card.subtitle}
                   </p>
-                )}
-
-                {/* Divider */}
-                <div className="h-px bg-[#F0E8E4] my-3" />
-
-                {/* More Info Link */}
-                <button
-                  className="text-[13px] font-medium text-[#C06030] hover:text-[#E07840] bg-transparent border-none cursor-pointer flex items-center gap-1 p-0 transition-colors"
-                >
-                  <span>More Info</span>
-                  <ArrowRight size={13} />
-                </button>
+                </div>
+                <div className="w-[34px] h-[34px] rounded-full bg-[#FDF2E9] flex items-center justify-center shrink-0">
+                  <Icon size={16} className="text-[#D35219]" />
+                </div>
               </div>
             </article>
           );
         })}
       </div>
+
+      {/* ── Coupons Data Table ── */}
+      <div className="mb-8">
+        <DataTable
+          columns={columns}
+          data={MOCK_COUPONS}
+          showSearch={true}
+          showPagination={true}
+          showToggle={false}
+          showActions={false}
+          headerRowClassName="bg-[#C84B1A]"
+          headerCellClassName="text-white border-white/20 hover:bg-white/10 select-none text-[15px] font-bold"
+          cellClassName="px-4 py-2"
+        />
+      </div>
+
+      {/* ── Quick Actions Panel ── */}
+      <div className="mt-8 bg-white rounded-2xl border border-[#e8ddd8] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+        <h3 className="text-lg font-bold text-[#691E0B] mb-4">Quick Actions</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          {QUICK_ACTIONS.map((action, idx) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={idx}
+                onClick={() => alert(`Navigate to ${action.label}`)}
+                className="flex items-center gap-4 p-4 bg-white border border-[#e8ddd8] rounded-xl hover:bg-[#FDF2E9] hover:border-[#D35219] transition-all duration-200 cursor-pointer group text-left w-full"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#FDF2E9] group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
+                  <Icon className="w-5 h-5 text-[#D35219]" />
+                </div>
+                <span className="text-sm font-bold text-[#691E0B]">{action.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
     </div>
   );
 }

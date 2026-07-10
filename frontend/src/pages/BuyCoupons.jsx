@@ -296,7 +296,7 @@ export default function BuyCoupons() {
   <Skeleton className="mt-1 h-9 w-20" />
 ) : (
   <span className="mt-1 text-2xl sm:text-3xl lg:text-[36px] font-extrabold leading-none text-[#D55A0A]">
-    $105{allocationData.couponPrice}
+    ₹105{allocationData.couponPrice}
   </span>
 )}
            <span className="text-xs text-gray-400 mt-1.5 font-medium text-center md:text-left">
@@ -347,7 +347,7 @@ export default function BuyCoupons() {
             
             <span className="text-sm text-gray-700 font-medium mt-4 text-center">Total Amount</span>
             <div className="text-3xl font-semibold text-[#D55A0A] mt-1 text-center">
-              ${calculatedData.grandTotal.toLocaleString()}
+              ₹{calculatedData.grandTotal.toLocaleString()}
             </div>
           </div>
         </div>
@@ -606,7 +606,7 @@ export default function BuyCoupons() {
           <Skeleton className="h-5 w-12" />
         ) : (
           <span className="font-bold text-gray-700">
-            $105{allocationData.couponPrice}
+            ₹105{allocationData.couponPrice}
           </span>
         )}
       </div>
@@ -629,7 +629,7 @@ export default function BuyCoupons() {
         </span>
 
         <span className="font-bold text-gray-700">
-          ${calculatedData.subtotal.toLocaleString()}
+          ₹{calculatedData.subtotal.toLocaleString()}
         </span>
       </div>
 
@@ -639,7 +639,7 @@ export default function BuyCoupons() {
         </span>
 
         <span className="font-bold text-[gray-700]">
-          $0
+          ₹0
         </span>
       </div>
 
@@ -652,7 +652,7 @@ export default function BuyCoupons() {
         </span>
 
         <span className="text-1xl font-semibold text-gray-700">
-          ${calculatedData.grandTotal.toLocaleString()}
+          ₹{calculatedData.grandTotal.toLocaleString()}
         </span>
 
       </div>

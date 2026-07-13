@@ -22,7 +22,7 @@ import {
   User,
 } from 'lucide-react';
 import { DataTable } from '../../components/DataTable';
-import api from '../../../services/api';
+import api from '../../services/api';
 
 
 const MONTHS = [

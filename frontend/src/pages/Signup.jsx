@@ -507,21 +507,21 @@ export default function Signup({ onLoginClick }) {
 
             {/* Bottom Footer Login Link */}
             {step < 3 && (
-                <div className="mt-6 text-center">
-                    <span className="text-[#7D7D7D] text-sm font-medium">
-                        Already have an account?{" "}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (onLoginClick) onLoginClick();
-                                else navigate("/login");
-                            }}
-                            className="text-[#D1501A] font-bold bg-transparent border-none p-0 cursor-pointer"
-                        >
-                            Login
-                        </button>
-                    </span>
-                </div>
+             <div className="mt-6 text-center">
+    <span className="text-[#7D7D7D] text-sm font-medium">
+        Already have an account?{" "}
+        <button
+            type="button"
+            onClick={() => {
+                if (onLoginClick) onLoginClick();
+                else navigate("/login");
+            }}
+            className="text-[#D1501A] font-bold bg-transparent border-none p-0 cursor-pointer"
+        >
+            Login
+        </button>
+    </span>
+</div>
             )}
         </div>
     );

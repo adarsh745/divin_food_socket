@@ -10,22 +10,27 @@ import CouponRedeemedReport from "../pages/admin/CouponRedeemedReport";
 import FacilityCenter from "../pages/admin/FacilityCenter";
 import SponsorListPage from "../pages/admin/SponsorListPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
-import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
 import Logout from "../pages/admin/Logout";
+// import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
+// import Logout from "../pages/admin/Logout";
 import RedeemCoupon from "../pages/admin/RedeemCoupon";
 import LoginPage from "../pages/Login";
 import Signup from "../pages/Signup";
 import SponsorCouponHistory from "../pages/SponsorCouponHistory";
 import DeleteAccount from "../pages/DeleteAccount";
+import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
 import BuyCoupons from "../pages/BuyCoupons";
 import MyCoupons from "../pages/MyCoupons";
+import { useEffect } from "react";
+
 
 // Helper component to redirect authenticated users away from public-only routes
 function PublicRoute({ children }) {
   const userStr = localStorage.getItem("auth_user");
+
   if (userStr) {
     try {
       const user = JSON.parse(userStr);
@@ -45,7 +50,7 @@ function PublicRoute({ children }) {
 function ProtectedRoute({ allowedRoles }) {
   const userStr = localStorage.getItem("auth_user");
   if (!userStr) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/logout" replace />;
   }
   try {
     const user = JSON.parse(userStr);
@@ -79,11 +84,21 @@ function RootRedirect() {
 }
 
 export default function AppRoutes() {
+
+  useEffect(() => {
+    const token = localStorage.getItem("token")
+    console.log("token is in routes page:", token)
+  }, [])
+
   return (
     <Routes>
       {/* Public-only routes */}
+
       <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
       <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
+      {/* <Route path="/logout" element={<ProtectedRoute><Logout /></ProtectedRoute>} /> */}
+      <Route path="/logout" element={<Logout />} />
+
 
       {/* Protected routes wrapped in Layout */}
       <Route element={<Layout />}>
@@ -118,7 +133,6 @@ export default function AppRoutes() {
         </Route>
 
         {/* Shared Protected routes */}
-        <Route path="/logout" element={<Logout />} />
       </Route>
 
       {/* Fallback wildcard to root */}

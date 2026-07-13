@@ -18,39 +18,42 @@ import api from "../../services/api";
 
 export default function Header({ onMenuClick }) {
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notification , setNotification] = useState([]);
+  const [notification, setNotification] = useState([]);
   const userStr = localStorage.getItem("auth_user");
   let username = "Guest";
   let roleName = "";
   try {
     if (userStr) {
       const user = JSON.parse(userStr);
-      username = user.username === "admin" ? "Admin User" : user.username === "sponsor" ? "Sponsor User" : user.username;
-      roleName = user.role === "admin" ? "Admin" : user.role === "sponsor" ? "Sponsor" : user.role;
+      if (user) {
+        const name = user.full_name || user.username || user.email || "Guest";
+        username = name === "admin" ? "Admin User" : name === "sponsor" ? "Sponsor User" : name;
+        roleName = user.role === "admin" ? "Admin" : user.role === "sponsor" ? "Sponsor" : (user.role || "User");
+      }
     }
   } catch (e) {
     console.error(e);
   }
-  const initialLetter = username.charAt(0).toUpperCase();
+  const initialLetter = (username || "Guest").charAt(0).toUpperCase();
 
-  //getAll notifications 
+  //getAll notifications  
 
-  const getAllnotifications=async()=>{
+  const getAllnotifications = async () => {
     try {
 
-      const fetchData= await api.get("")
+      const fetchData = await api.get("")
       setNotification(fetchData.data.data);
-      
+
 
     } catch (error) {
       console.log(error);
-      
+
     }
   }
 
-  useEffect(()=>{
+  useEffect(() => {
     getAllnotifications();
-  },[])
+  }, [])
 
 
 
@@ -206,17 +209,11 @@ export default function Header({ onMenuClick }) {
           </button>
 
           {showNotifications && (
-            <>
-              <div
-                className="fixed inset-0 z-40 bg-black/10 sm:bg-transparent"
-                onClick={() => setShowNotifications(false)}
-              />
-              <NotificationsDropdown
-                onClose={() => setShowNotifications(false)}
-                notifications={Notifications}
-                tabs={tabs}
-              />
-            </>
+            <NotificationsDropdown
+              onClose={() => setShowNotifications(false)}
+              notifications={Notifications}
+              tabs={tabs}
+            />
           )}
 
           <div className="flex items-center gap-3 cursor-pointer">

@@ -17,3 +17,42 @@
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
+
+/* Notification Drawer for mobile screen sizes (320px–480px) */
+@media (max-width: 480px) {
+  .notifications-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 49;
+    display: block;
+  }
+  .notifications-container {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: 93vw !important;
+    height: 75vh !important;
+    max-width: 95vw !important;
+    max-height: 80vh !important;
+    margin: 0 !important;
+    z-index: 50 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.05) !important;
+  }
+  .notifications-list {
+    flex: 1 1 0% !important;
+    max-height: none !important;
+  }
+}
+
+@media (min-width: 481px) {
+  .notifications-backdrop {
+    display: none;
+  }
+  .notifications-list {
+    max-height: 300px !important;
+  }
+}

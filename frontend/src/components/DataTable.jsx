@@ -387,9 +387,9 @@ export const DataTable = ({
                   {columns.map((col) => {
                     if (col.key === "id" || col.key === "index" || col.key === "#") return null;
                     return (
-                      <div key={col.key} className="flex justify-between items-center text-sm">
+                      <div key={col.key} className="grid grid-cols-[125px_1fr] gap-2 items-start text-sm py-0.5">
                         <span className="text-gray-400 font-medium">{col.title}</span>
-                        <span className="text-gray-800 font-semibold">
+                        <span className="text-gray-800 font-semibold text-left break-words">
                           {col.render ? col.render(row[col.key], row, globalIndex) : (row[col.key] ?? "-")}
                         </span>
                       </div>

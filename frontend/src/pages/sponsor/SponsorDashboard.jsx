@@ -20,6 +20,7 @@ import {
   Gift,
   Activity,
   User,
+  X,
 } from 'lucide-react';
 import { DataTable } from '../../components/DataTable';
 import api from '../../services/api';
@@ -42,46 +43,7 @@ const STATS_CARDS = [
   { id: 'conversion', label: 'Coupons Earned via Reward Conversion', value: '1,250', icon: Gift, subtitle: 'Coupons' },
 ];
 
-const columns = [
-  { key: "id", title: "Coupon ID", sortable: true, render: (val) => val },
-  { key: "couponType", title: "Coupon Type", sortable: true },
-  { key: "purchasedOn", title: "Purchased On", sortable: true },
-  { key: "assignedTo", title: "Assigned To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
-  { key: "transferredTo", title: "Transferred To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
-  { key: "redeemedOn", title: "Redeemed On", sortable: true, render: (val) => val || <span className="text-black-300 ">-</span> },
-  {
-    key: "status",
-    title: "Status",
-    sortable: true,
-    render: (val) => {
-      let bg = "bg-gray-100 text-gray-800 border-gray-200";
-      if (val === "Redeemed") bg = "bg-[#D4EFDF] text-[#196F3D] border-[#A9DFBF]";
-      else if (val === "Transferred") bg = "bg-[#D6EAF8] text-[#1F618D] border-[#AED6F1]";
-      else if (val === "Assigned") bg = "bg-[#FCF3CF] text-[#B7950B] border-[#F9E79F]";
-      else if (val === "In Wallet") bg = "bg-[#E5E7E9] text-[#5D6D7E] border-[#D5D8DC]";
 
-      return (
-        <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${bg}`}>
-          {val}
-        </span>
-      );
-    }
-  },
-  { key: "utilisation", title: "Utilisation", sortable: true },
-  {
-    key: "action",
-    title: "Action",
-    sortable: false,
-    render: (_, row) => (
-      <button
-        // onClick={() => alert(`Details for ${row.id}`)}
-        className="text-[#D35219] hover:text-[#A03D12] text-sm font-semibold cursor-pointer border-none bg-transparent"
-      >
-        View Details
-      </button>
-    )
-  }
-];
 
 const MOCK_COUPONS = Array.from({ length: 25 }, (_, idx) => {
   const num = String(idx + 1).padStart(6, '0');
@@ -121,6 +83,48 @@ export default function SponsorDashboard() {
   //KPI cards n TableCoupons store States 
   const [summary, setSummary] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [viewingCoupon, setViewingCoupon] = useState(null);
+
+  const columns = [
+    { key: "id", title: "Coupon ID", sortable: true, render: (val) => val },
+    { key: "couponType", title: "Coupon Type", sortable: true },
+    { key: "purchasedOn", title: "Purchased On", sortable: true },
+    { key: "assignedTo", title: "Assigned To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
+    { key: "transferredTo", title: "Transferred To", sortable: true, render: (val) => val || <span className="text-black-300">-</span> },
+    { key: "redeemedOn", title: "Redeemed On", sortable: true, render: (val) => val || <span className="text-black-300 ">-</span> },
+    {
+      key: "status",
+      title: "Status",
+      sortable: true,
+      render: (val) => {
+        let bg = "bg-gray-100 text-gray-800 border-gray-200";
+        if (val === "Redeemed") bg = "bg-[#D4EFDF] text-[#196F3D] border-[#A9DFBF]";
+        else if (val === "Transferred") bg = "bg-[#D6EAF8] text-[#1F618D] border-[#AED6F1]";
+        else if (val === "Assigned") bg = "bg-[#FCF3CF] text-[#B7950B] border-[#F9E79F]";
+        else if (val === "In Wallet") bg = "bg-[#E5E7E9] text-[#5D6D7E] border-[#D5D8DC]";
+
+        return (
+          <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${bg}`}>
+            {val}
+          </span>
+        );
+      }
+    },
+    { key: "utilisation", title: "Utilisation", sortable: true },
+    {
+      key: "action",
+      title: "Action",
+      sortable: false,
+      render: (_, row) => (
+        <button
+          onClick={() => setViewingCoupon(row)}
+          className="text-[#D35219] hover:text-[#A03D12] text-sm font-semibold cursor-pointer border-none bg-transparent"
+        >
+          View Details
+        </button>
+      )
+    }
+  ];
 
 
 
@@ -454,6 +458,112 @@ export default function SponsorDashboard() {
           })}
         </div>
       </div>
+      {/* ── Coupon Details Modal ── */}
+      {viewingCoupon && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[9999] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-[0_20px_50px_rgba(0,0,0,0.25)] w-full max-w-md overflow-hidden flex flex-col text-left animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-5 border-b border-gray-100">
+              <div>
+                <h3 className="text-lg font-bold text-[#691E0B] m-0">Coupon Details</h3>
+                <p className="text-xs text-gray-500 m-0 mt-0.5 font-medium">Detailed information about the selected coupon</p>
+              </div>
+              <button
+                onClick={() => setViewingCoupon(null)}
+                className="text-gray-400 hover:text-gray-600 cursor-pointer border-none bg-transparent p-1.5 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-4">
+              {/* Ticket View Graphic */}
+              <div className="bg-gradient-to-br from-[#FFF5EE] to-[#FFFBF8] border border-orange-100 rounded-xl p-4 flex flex-col relative overflow-hidden">
+                {/* Decorative cutouts */}
+                <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-r border-orange-100/50" />
+                <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-l border-orange-100/50" />
+                
+                <div className="flex justify-between items-start border-b border-dashed border-orange-200/60 pb-3 mb-3">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-100">
+                      Meal Ticket
+                    </span>
+                    <h4 className="text-base font-extrabold text-[#691E0B] mt-1.5 mb-0">
+                      {viewingCoupon.couponType}
+                    </h4>
+                  </div>
+                  <span className="text-xs font-bold text-[#4A2E2B] font-mono bg-white shadow-xs px-2 py-1 rounded-md border border-gray-100">
+                    {viewingCoupon.id}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                    <span className="text-gray-400 font-semibold">Status:</span>
+                    <div>
+                      {(() => {
+                        let bg = "bg-gray-100 text-gray-800 border-gray-200";
+                        if (viewingCoupon.status === "Redeemed") bg = "bg-[#D4EFDF] text-[#196F3D] border-[#A9DFBF]";
+                        else if (viewingCoupon.status === "Transferred") bg = "bg-[#D6EAF8] text-[#1F618D] border-[#AED6F1]";
+                        else if (viewingCoupon.status === "Assigned") bg = "bg-[#FCF3CF] text-[#B7950B] border-[#F9E79F]";
+                        else if (viewingCoupon.status === "In Wallet") bg = "bg-[#E5E7E9] text-[#5D6D7E] border-[#D5D8DC]";
+                        
+                        return (
+                          <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${bg}`}>
+                            {viewingCoupon.status}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                    <span className="text-gray-400 font-semibold">Purchased On:</span>
+                    <span className="text-gray-800 font-bold">{viewingCoupon.purchasedOn}</span>
+                  </div>
+
+                  <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                    <span className="text-gray-400 font-semibold">Utilisation:</span>
+                    <span className="text-gray-800 font-bold">{viewingCoupon.utilisation}</span>
+                  </div>
+
+                  {viewingCoupon.assignedTo && (
+                    <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                      <span className="text-gray-400 font-semibold">Assigned To:</span>
+                      <span className="text-gray-800 font-bold">{viewingCoupon.assignedTo}</span>
+                    </div>
+                  )}
+
+                  {viewingCoupon.transferredTo && (
+                    <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                      <span className="text-gray-400 font-semibold">Transferred To:</span>
+                      <span className="text-gray-800 font-bold">{viewingCoupon.transferredTo}</span>
+                    </div>
+                  )}
+
+                  {viewingCoupon.redeemedOn && (
+                    <div className="grid grid-cols-[130px_1fr] items-start text-xs">
+                      <span className="text-gray-400 font-semibold">Redeemed On:</span>
+                      <span className="text-gray-800 font-bold">{viewingCoupon.redeemedOn}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="bg-gray-50 px-5 py-4 flex justify-end gap-3 border-t border-gray-100">
+              <button
+                onClick={() => setViewingCoupon(null)}
+                className="px-4 py-2 text-sm font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl transition-all cursor-pointer shadow-xs"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

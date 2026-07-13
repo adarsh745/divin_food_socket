@@ -14,7 +14,7 @@ import {
   Building2,
 } from "lucide-react";
 import NotificationsDropdown from "../NotificationsDropdown";
-import api from "../../../services/api";
+import api from "../../services/api";
 
 export default function Header({ onMenuClick }) {
   const [showNotifications, setShowNotifications] = useState(false);

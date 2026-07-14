@@ -45,8 +45,8 @@ function PublicRoute({ children }) {
 function ProtectedRoute({ allowedRoles }) {
   const userStr = localStorage.getItem("auth_user");
   if (!userStr) {
-    return <Navigate to="/login" replace />;
-  }
+  return <Navigate to="/signup" replace />;
+}
   try {
     const user = JSON.parse(userStr);
     if (!allowedRoles.includes(user.role)) {
@@ -62,11 +62,14 @@ function ProtectedRoute({ allowedRoles }) {
 // Helper component for the root path '/' redirect
 function RootRedirect() {
   const userStr = localStorage.getItem("auth_user");
+
   if (!userStr) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/signup" replace />;
   }
+
   try {
     const user = JSON.parse(userStr);
+
     if (user.role === "admin") {
       return <Navigate to="/admin-dashboard" replace />;
     } else if (user.role === "sponsor") {
@@ -74,8 +77,10 @@ function RootRedirect() {
     }
   } catch (e) {
     localStorage.removeItem("auth_user");
+    return <Navigate to="/signup" replace />;
   }
-  return <Navigate to="/login" replace />;
+
+  return <Navigate to="/signup" replace />;
 }
 
 export default function AppRoutes() {

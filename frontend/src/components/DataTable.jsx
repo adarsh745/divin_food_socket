@@ -17,6 +17,11 @@ export const DataTable = ({
   searchPlaceholder = "Search",
   renderMobileCard,
   cellClassName = "px-6 py-4",
+  showEntriesDropdown = true,
+  borderClassName = "border border-gray-100 shadow-xs rounded-xl bg-white overflow-hidden",
+  tableContainerBorderClassName = "border border-gray-200 rounded-xl mx-5 mb-5",
+  cellBorderClassName = "border-r border-b border-gray-200 last:border-r-0",
+  headerCellBorderClassName = "border-r border-b last:border-r-0",
 }) => {
   // Local states
   const [tableData, setTableData] = useState([]);
@@ -118,44 +123,48 @@ export const DataTable = ({
   }, [searchQuery, entriesPerPage]);
 
   return (
-    <div className="w-full bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden">
+    <div className={`w-full ${borderClassName}`}>
       {/* Top Filter and Search Controls */}
-      <div className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-50">
-        <div className="flex items-center gap-2">
-          <span className="text-base font-semibold text-[#D35219]">Show</span>
-          <div className="relative inline-block">
-            <select
-              value={entriesPerPage}
-              onChange={(e) => setEntriesPerPage(Number(e.target.value))}
-              className="appearance-none bg-white border border-gray-200 rounded-lg px-3 py-1.5 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:border-[#D35219] cursor-pointer"
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-            <ChevronDown className="absolute right-2 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-          </div>
-          <span className="text-base font-semibold text-[#D35219]">entries</span>
-        </div>
+      {(showEntriesDropdown || showSearch) && (
+        <div className="p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-50">
+          {showEntriesDropdown && (
+            <div className="flex items-center gap-2">
+              <span className="text-base font-semibold text-[#D35219]">Show</span>
+              <div className="relative inline-block">
+                <select
+                  value={entriesPerPage}
+                  onChange={(e) => setEntriesPerPage(Number(e.target.value))}
+                  className="appearance-none bg-white border border-gray-200 rounded-lg px-3 py-1.5 pr-8 text-sm font-medium text-gray-700 focus:outline-none focus:border-[#D35219] cursor-pointer"
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+                <ChevronDown className="absolute right-2 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
+              </div>
+              <span className="text-base font-semibold text-[#D35219]">entries</span>
+            </div>
+          )}
 
-        {showSearch && (
-          <div className="relative w-full md:w-64">
-            <input
-              type="text"
-              placeholder={searchPlaceholder}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-3 pr-10 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#D35219]"
-            />
-            <Search className="absolute right-3 top-2.5 w-4.5 h-4.5 text-gray-400" />
-          </div>
-        )}
-      </div>
+          {showSearch && (
+            <div className="relative w-full md:w-64">
+              <input
+                type="text"
+                placeholder={searchPlaceholder}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-3 pr-10 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#D35219]"
+              />
+              <Search className="absolute right-3 top-2.5 w-4.5 h-4.5 text-gray-400" />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Desktop/Tablet View - Full HTML Table */}
-      <div className="hidden md:block overflow-x-auto border border-gray-200 rounded-xl mx-5 mb-5">
+      <div className={`hidden md:block overflow-x-auto ${tableContainerBorderClassName}`}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className={headerRowClassName}>
@@ -163,7 +172,7 @@ export const DataTable = ({
                 <th
                   key={column.key}
                   onClick={() => column.sortable !== false && handleSort(column.key)}
-                  className={`text-sm font-semibold border-r border-b last:border-r-0 select-none ${headerCellClassName} ${column.sortable !== false ? "cursor-pointer" : ""} ${cellClassName}`}
+                  className={`text-sm font-semibold select-none ${headerCellClassName} ${column.sortable !== false ? "cursor-pointer" : ""} ${cellClassName} ${headerCellBorderClassName}`}
                 >
                   <div className={`flex items-center gap-1.5 ${column.align === "center" ? "justify-center" : column.align === "right" ? "justify-end" : "justify-start"}`}>
                     <span>{column.title}</span>
@@ -174,12 +183,12 @@ export const DataTable = ({
                 </th>
               ))}
               {showToggle && (
-                <th className={`text-sm font-semibold border-b border-r last:border-r-0 select-none ${headerCellClassName} ${cellClassName}`}>
+                <th className={`text-sm font-semibold select-none ${headerCellClassName} ${cellClassName} ${headerCellBorderClassName}`}>
                   Status
                 </th>
               )}
               {showActions && (
-                <th className={`text-sm font-semibold border-b last:border-r-0 select-none ${headerCellClassName} ${cellClassName}`}>
+                <th className={`text-sm font-semibold select-none ${headerCellClassName} ${cellClassName} ${headerCellBorderClassName}`}>
                   Actions
                 </th>
               )}
@@ -216,7 +225,7 @@ export const DataTable = ({
                       return (
                         <td
                           key={column.key || colIdx}
-                          className={`text-sm font-medium border-r border-b border-gray-200 last:border-r-0 ${alignment} ${cellClassName}`}
+                          className={`text-sm font-medium ${alignment} ${cellClassName} ${cellBorderClassName}`}
                         >
                           {content}
                         </td>
@@ -225,7 +234,7 @@ export const DataTable = ({
 
                     {/* Status (For backward compatibility) */}
                     {showToggle && (
-                      <td className={`border-r border-b border-gray-200 ${cellClassName}`}>
+                      <td className={`${cellClassName} ${cellBorderClassName}`}>
                         <button
                           onClick={() => handleToggle(globalIndex, row.id, row.status)}
                           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${row.status ? "bg-[#D35219]" : "bg-gray-300"
@@ -241,7 +250,7 @@ export const DataTable = ({
 
                     {/* Actions (For backward compatibility) */}
                     {showActions && (
-                      <td className={`relative border-b border-gray-200 ${cellClassName}`}>
+                      <td className={`relative ${cellClassName} ${cellBorderClassName}`}>
                         <button
                           data-action-toggle="true"
                           onClick={() => setOpenActionIndex(openActionIndex === globalIndex ? null : globalIndex)}
@@ -387,9 +396,9 @@ export const DataTable = ({
                   {columns.map((col) => {
                     if (col.key === "id" || col.key === "index" || col.key === "#") return null;
                     return (
-                      <div key={col.key} className="flex justify-between items-center text-sm">
+                      <div key={col.key} className="grid grid-cols-[125px_1fr] gap-2 items-start text-sm py-0.5">
                         <span className="text-gray-400 font-medium">{col.title}</span>
-                        <span className="text-gray-800 font-semibold">
+                        <span className="text-gray-800 font-semibold text-left break-words">
                           {col.render ? col.render(row[col.key], row, globalIndex) : (row[col.key] ?? "-")}
                         </span>
                       </div>

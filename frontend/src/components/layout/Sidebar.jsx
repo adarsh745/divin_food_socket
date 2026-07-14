@@ -11,6 +11,7 @@ import {
   ChevronRight,
   X,
   ClipboardList,
+  Star,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
@@ -29,16 +30,17 @@ const sidebarMenus = [
     path: "/sponsor-dashboard",
     icon: LayoutDashboard,
   },
-   {
-  title: "Buy Coupons",
-  path: "/buy-coupons",
-  icon: ClipboardList,
-},
- {
-  title: "My Coupons",
-  path: "/my-coupons",
-  icon: ClipboardList,
-},
+  {
+    title: "Buy Coupons",
+    path: "/buy-coupons",
+    icon: ClipboardList,
+  },
+  {
+    title: "My Coupons",
+    path: "/my-coupons",
+    icon: ClipboardList,
+  },
+
   {
     title: "Programme Center",
     path: "/programme-center",
@@ -103,13 +105,19 @@ const sidebarMenus = [
     title: "Constituencies",
     path: "/constituencies",
     icon: Map,
+
+  },
+  {
+    title: "Referral and Reward Points",
+    path: "/referral-n-reward-points",
+    icon: Star,
   },
   {
     title: "Delete Account",
     path: "/delete-account",
     icon: ChevronRight,
   },
- 
+
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -128,7 +136,7 @@ export default function Sidebar({ isOpen, onClose }) {
   const userStr = localStorage.getItem("auth_user");
   let userRole = "";
   try {
-    if (userStr) {
+    if (userStr && userStr !== "undefined") {
       userRole = JSON.parse(userStr).role;
     }
   } catch (e) {
@@ -149,13 +157,15 @@ export default function Sidebar({ isOpen, onClose }) {
         "/pos-transaction",
         "/facility-center",
         "/facility-transaction",
+        "/referral-n-reward-points",
+
         "/constituencies"
       ].includes(menu.path);
     } else if (userRole === "sponsor") {
       return [
         "/sponsor-dashboard",
-         "/buy-coupons",
-         "/my-coupons",
+        "/buy-coupons",
+        "/my-coupons",
         "/coupon-purchased-list",
         "/sponsor-coupon-history",
         "/delete-account"

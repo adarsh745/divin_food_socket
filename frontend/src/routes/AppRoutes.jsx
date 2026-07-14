@@ -11,6 +11,7 @@ import FacilityCenter from "../pages/admin/FacilityCenter";
 import SponsorListPage from "../pages/admin/SponsorListPage";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import Logout from "../pages/admin/Logout";
+import Referral_n_Reward_Points from "../pages/admin/Referral_n_Reward_Points";
 // import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
 // import Logout from "../pages/admin/Logout";
 import RedeemCoupon from "../pages/admin/RedeemCoupon";
@@ -112,6 +113,7 @@ export default function AppRoutes() {
           <Route path="/transfer-coupons" element={<TransferCoupons />} />
           <Route path="/transfer-coupons-list" element={<TransferCouponsList />} />
           <Route path="/pos-transaction" element={<POSTransactionReport />} />
+          <Route path="/referral-n-reward-points" element={<Referral_n_Reward_Points />} />
           <Route path="/facility-transaction" element={<FacilityTransaction />} />
           <Route path="/coupon-redeemed-report" element={<CouponRedeemedReport />} />
           <Route path="/facility-center" element={<FacilityCenter />} />

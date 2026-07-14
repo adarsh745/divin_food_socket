@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { DataTable } from '../../components/DataTable';
 import api from '../../services/api';
+import { useNavigate } from 'react-router-dom';
 
 
 const MONTHS = [
@@ -49,7 +50,7 @@ const MOCK_COUPONS = Array.from({ length: 25 }, (_, idx) => {
   const num = String(idx + 1).padStart(6, '0');
   const statuses = ["Redeemed", "Transferred", "Assigned", "In Wallet"];
   const status = statuses[idx % statuses.length];
-  
+
   return {
     id: `CPN-24-${num}`,
     couponType: idx % 3 === 0 ? "₹100 Meal Coupon" : "₹50 Meal Coupon",
@@ -63,12 +64,12 @@ const MOCK_COUPONS = Array.from({ length: 25 }, (_, idx) => {
 });
 
 const QUICK_ACTIONS = [
-  { label: 'Buy Coupons', icon: ShoppingCart },
-  { label: 'My Coupons', icon: Ticket },
-  { label: 'Coupon Tracking', icon: Activity },
-  { label: 'Transfer Coupons', icon: ArrowRightLeft },
-  { label: 'Referral & Reward Points', icon: Star },
-  { label: 'Profile', icon: User },
+  { label: 'Buy Coupons', icon: ShoppingCart, navigateTo: '/buy-coupons' },
+  { label: 'My Coupons', icon: Ticket, navigateTo: '/my-coupons' },
+  { label: 'Coupon Tracking', icon: Activity, navigateTo: '/coupon-tracking' },
+  { label: 'Transfer Coupons', icon: ArrowRightLeft, navigateTo: '/transfer-coupons' },
+  { label: 'Referral & Reward Points', icon: Star, navigateTo: '/referral-points' },
+  { label: 'Profile', icon: User, navigateTo: '/profile' },
   { label: 'Special Occasion Coupons', icon: Gift },
 ];
 
@@ -221,6 +222,8 @@ export default function SponsorDashboard() {
   const dateLabel = windowWidth < 360
     ? selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  const navigate = useNavigate();
 
   return (
     <div className="-mt-2 min-h-full font-sans">
@@ -446,7 +449,7 @@ export default function SponsorDashboard() {
             return (
               <button
                 key={idx}
-                onClick={() => alert(`Navigate to ${action.label}`)}
+                onClick={() => navigate(action.navigateTo)}
                 className="flex items-center gap-4 p-4 bg-white border border-[#e8ddd8] rounded-xl hover:bg-[#FDF2E9] hover:border-[#D35219] transition-all duration-200 cursor-pointer group text-left w-full"
               >
                 <div className="w-10 h-10 rounded-xl bg-[#FDF2E9] group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
@@ -483,7 +486,7 @@ export default function SponsorDashboard() {
                 {/* Decorative cutouts */}
                 <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-r border-orange-100/50" />
                 <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white border-l border-orange-100/50" />
-                
+
                 <div className="flex justify-between items-start border-b border-dashed border-orange-200/60 pb-3 mb-3">
                   <div>
                     <span className="text-[10px] uppercase font-bold tracking-wider text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-100">
@@ -508,7 +511,7 @@ export default function SponsorDashboard() {
                         else if (viewingCoupon.status === "Transferred") bg = "bg-[#D6EAF8] text-[#1F618D] border-[#AED6F1]";
                         else if (viewingCoupon.status === "Assigned") bg = "bg-[#FCF3CF] text-[#B7950B] border-[#F9E79F]";
                         else if (viewingCoupon.status === "In Wallet") bg = "bg-[#E5E7E9] text-[#5D6D7E] border-[#D5D8DC]";
-                        
+
                         return (
                           <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${bg}`}>
                             {viewingCoupon.status}

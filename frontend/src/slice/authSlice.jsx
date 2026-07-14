@@ -24,17 +24,21 @@ export const sponsorLogin = createAsyncThunk(
         try {
 
             const resData = await api.post("/auth/login", loginData)
-            console.log("Login API response:", resData.data);
+            console.log("Login API response in auth slice :", resData.data);
 
-            localStorage.setItem("auth_user", JSON.stringify(resData.data.user));
-            localStorage.setItem("user", JSON.stringify(resData.data.user));
-            localStorage.setItem("token", resData.data.token);
+            if (resData.data && resData.data.user) {
+                localStorage.setItem("auth_user", JSON.stringify(resData.data.user));
+                localStorage.setItem("user", JSON.stringify(resData.data.user));
+            }
+            if (resData.data && resData.data.token) {
+                localStorage.setItem("token", resData.data.token);
+            }
 
             return resData.data;
 
         } catch (error) {
             return thunkAPI.rejectWithValue(
-                error.response?.data?.message || "Login Failed"
+                error.response?.data?.message || error.message || "Login Failed"
             );
 
         }

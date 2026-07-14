@@ -14,7 +14,7 @@ import {
   Building2,
 } from "lucide-react";
 import NotificationsDropdown from "../NotificationsDropdown";
-import api from "../../services/api";
+// import api from "../../services/api";
 
 export default function Header({ onMenuClick }) {
   const [showNotifications, setShowNotifications] = useState(false);
@@ -23,7 +23,7 @@ export default function Header({ onMenuClick }) {
   let username = "Guest";
   let roleName = "";
   try {
-    if (userStr) {
+    if (userStr && userStr !== "undefined") {
       const user = JSON.parse(userStr);
       if (user) {
         const name = user.full_name || user.username || user.email || "Guest";
@@ -38,22 +38,22 @@ export default function Header({ onMenuClick }) {
 
   //getAll notifications  
 
-  const getAllnotifications = async () => {
-    try {
+  // const getAllnotifications = async () => {
+  //   try {
 
-      const fetchData = await api.get("")
-      setNotification(fetchData.data.data);
+  //     const fetchData = await api.get("/")
+  //     setNotification(fetchData.data.data);
 
 
-    } catch (error) {
-      console.log(error);
+  //   } catch (error) {
+  //     console.log(error);
 
-    }
-  }
+  //   }
+  // }
 
-  useEffect(() => {
-    getAllnotifications();
-  }, [])
+  // useEffect(() => {
+  //   getAllnotifications();
+  // }, [])
 
 
 

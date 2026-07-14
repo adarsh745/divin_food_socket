@@ -266,7 +266,7 @@ export default function MyCoupons() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-[#D55A0A]">
+          <h1 className="text-3xl font-bold text-[#D55A0A]">
             My Coupons
           </h1>
           <div className="mt-2 h-[3.5px] w-20 bg-[#D55A0A] rounded-full" />

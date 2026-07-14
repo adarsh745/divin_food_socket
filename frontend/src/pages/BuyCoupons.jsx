@@ -274,7 +274,7 @@ export default function BuyCoupons() {
 
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-[#4B1E10]">
+        <h1 className="text-3xl font-bold text-[#D55A0A]">
           Buy Coupons
         </h1>
         <p className="text-gray-500 text-sm mt-1.5 leading-relaxed">
@@ -285,7 +285,7 @@ export default function BuyCoupons() {
 
       {/* Main Card (Section 1) */}
       <div className="bg-white rounded-xl shadow-sm border border-[#E5E7EB] p-4 sm:p-8 w-full mb-6">
-       <h2 className="mb-6 text-center md:text-left text-xl sm:text-2xl lg:text-[28px] font-bold leading-tight text-[#D55A0A]">
+       <h2 className="mb-6 text-center md:text-left text-xl sm:text-2xl lg:text-[28px] font-semibold leading-tight text-[#D55A0A]">
   Select Number of Coupons
 </h2>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-4 items-center mt-1">
@@ -295,7 +295,7 @@ export default function BuyCoupons() {
             {isGetLoading ? (
   <Skeleton className="mt-1 h-9 w-20" />
 ) : (
-  <span className="mt-1 text-2xl sm:text-3xl lg:text-[36px] font-extrabold leading-none text-[#D55A0A]">
+  <span className="mt-1 text-2xl sm:text-3xl lg:text-[36px] font-semibold leading-none text-[#D55A0A]">
     ₹105{allocationData.couponPrice}
   </span>
 )}
@@ -355,7 +355,7 @@ export default function BuyCoupons() {
 
       {/* Special Occasion Card (Section 2) */}
       <div className="bg-white rounded-xl shadow-sm border border-[#E5E7EB] p-6 sm:p-8 w-full mb-6">
-        <h2 className="mb-6 text-left md:text-left text-xl sm:text-2xl lg:text-[28px] font-bold leading-tight text-[#D55A0A]">
+        <h2 className="mb-6 text-left md:text-left text-xl sm:text-2xl lg:text-[28px] font-semibold leading-tight text-[#D55A0A]">
   Special Occasion
 </h2>
 
@@ -605,7 +605,7 @@ export default function BuyCoupons() {
         {isGetLoading ? (
           <Skeleton className="h-5 w-12" />
         ) : (
-          <span className="font-bold text-gray-700">
+          <span className="font-semibold text-gray-700">
             ₹105{allocationData.couponPrice}
           </span>
         )}

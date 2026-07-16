@@ -22,6 +22,7 @@ import ConstituencyList from "../pages/ConstituencyList";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
 import BuyCoupons from "../pages/BuyCoupons";
 import MyCoupons from "../pages/MyCoupons";
+import ReceiptScreen from "../pages/ReceiptScreen";
 
 // Helper component to redirect authenticated users away from public-only routes
 function PublicRoute({ children }) {
@@ -120,6 +121,7 @@ export default function AppRoutes() {
           <Route path="/delete-account" element={<DeleteAccount />} />
           <Route path="/buy-coupons" element={<BuyCoupons />} />
           <Route path="/my-coupons" element={<MyCoupons />} />
+          <Route path="/receipt/:transactionId" element={<ReceiptScreen />} />
         </Route>
 
         {/* Shared Protected routes */}

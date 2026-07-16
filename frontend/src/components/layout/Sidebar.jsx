@@ -11,8 +11,13 @@ import {
   ChevronRight,
   X,
   ClipboardList,
+  Star,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
+
+//redux logOut 
+import { useSelector, useDispatch } from "react-redux"
+import { sponsorLogin, logout } from "../../slice/authSlice";
 
 const sidebarMenus = [
   {
@@ -25,16 +30,17 @@ const sidebarMenus = [
     path: "/sponsor-dashboard",
     icon: LayoutDashboard,
   },
-   {
-  title: "Buy Coupons",
-  path: "/buy-coupons",
-  icon: ClipboardList,
-},
- {
-  title: "My Coupons",
-  path: "/my-coupons",
-  icon: ClipboardList,
-},
+  {
+    title: "Buy Coupons",
+    path: "/buy-coupons",
+    icon: ClipboardList,
+  },
+  {
+    title: "My Coupons",
+    path: "/my-coupons",
+    icon: ClipboardList,
+  },
+
   {
     title: "Programme Center",
     path: "/programme-center",
@@ -99,20 +105,38 @@ const sidebarMenus = [
     title: "Constituencies",
     path: "/constituencies",
     icon: Map,
+
+  },
+  {
+    title: "Referral and Reward Points",
+    path: "/referral-n-reward-points",
+    icon: Star,
   },
   {
     title: "Delete Account",
     path: "/delete-account",
     icon: ChevronRight,
   },
- 
+
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+
+  const dispatch = useDispatch()
+
+  function handleLogout() {
+
+    dispatch(logout())
+    navigate("/logout")
+    onClose()
+
+  }
+
+
   const userStr = localStorage.getItem("auth_user");
   let userRole = "";
   try {
-    if (userStr) {
+    if (userStr && userStr !== "undefined") {
       userRole = JSON.parse(userStr).role;
     }
   } catch (e) {
@@ -133,13 +157,15 @@ export default function Sidebar({ isOpen, onClose }) {
         "/pos-transaction",
         "/facility-center",
         "/facility-transaction",
+        "/referral-n-reward-points",
+
         "/constituencies"
       ].includes(menu.path);
     } else if (userRole === "sponsor") {
       return [
         "/sponsor-dashboard",
-         "/buy-coupons",
-         "/my-coupons",
+        "/buy-coupons",
+        "/my-coupons",
         "/coupon-purchased-list",
         "/sponsor-coupon-history",
         "/delete-account"
@@ -194,10 +220,9 @@ export default function Sidebar({ isOpen, onClose }) {
               end={path === "/admin-dashboard" || path === "/sponsor-dashboard"}
               onClick={onClose}
               className={({ isActive }) =>
-                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200 ${
-                  isActive
-                    ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
-                    : "border-l-4 border-transparent hover:bg-white/5"
+                `group flex items-center gap-4 px-6 py-3 text-[15px] transition-all duration-200 ${isActive
+                  ? "border-l-4 border-orange-400 bg-white/10 font-semibold"
+                  : "border-l-4 border-transparent hover:bg-white/5"
                 }`
               }
             >
@@ -213,14 +238,10 @@ export default function Sidebar({ isOpen, onClose }) {
         {/* Logout */}
         <div className="border-t border-white/10 p-4">
           <NavLink
-            to="/logout"
-            onClick={() => {
-              localStorage.removeItem("auth_user");
-              onClose();
-            }}
+
+            onClick={() => handleLogout()}
             className={({ isActive }) =>
-              `flex items-center gap-4 px-2 py-2 transition ${
-                isActive ? "text-orange-300" : "hover:text-orange-300"
+              `flex items-center gap-4 px-2 py-2 transition ${isActive ? "text-orange-300" : "hover:text-orange-300"
               }`
             }
           >

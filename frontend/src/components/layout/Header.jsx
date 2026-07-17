@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import {
   Bell,
   Search,
@@ -20,6 +22,7 @@ export default function Header({ onMenuClick }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notification, setNotification] = useState([]);
   const userStr = localStorage.getItem("auth_user");
+  const navigate = useNavigate();
   let username = "Guest";
   let roleName = "";
   try {
@@ -59,16 +62,17 @@ export default function Header({ onMenuClick }) {
 
   const Notifications = [
     {
-      id: 1,
-      category: "Coupons",
-      title: "Coupon Purchase Successful",
-      description: "You purchased 20 coupons successfully.",
-      time: "2 min ago",
-      icon: Check,
-      iconBg: "bg-green-100 text-green-600 border-green-200",
-      actionText: "View Receipt",
-      unread: true,
-    },
+  id: 1,
+  transactionId: "TXN768908976",
+  category: "Coupons",
+  title: "Coupon Purchase Successful",
+  description: "You purchased 20 coupons successfully.",
+  time: "2 min ago",
+  icon: Check,
+  iconBg: "bg-green-100 text-green-600 border-green-200",
+  actionText: "View Receipt",
+  unread: true,
+},
     {
       id: 2,
       category: "Coupons",

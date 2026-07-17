@@ -22,10 +22,12 @@ import DeleteAccount from "../pages/DeleteAccount";
 import CouponPurchasedReport from "../pages/admin/CouponPurchasedReport";
 import TransferCouponSponsor from "../pages/transferCouponSponsor";
 import ConstituencyList from "../pages/ConstituencyList";
+import { useEffect } from "react";
 import CouponPurchaseList from "../pages/CouponPurchaseList";
 import BuyCoupons from "../pages/BuyCoupons";
 import MyCoupons from "../pages/MyCoupons";
-import { useEffect } from "react";
+import ReceiptScreen from "../pages/ReceiptScreen";
+
 
 
 // Helper component to redirect authenticated users away from public-only routes
@@ -48,18 +50,26 @@ function PublicRoute({ children }) {
 }
 
 // Helper component to restrict routes by role
+// Helper component to restrict routes by role
 function ProtectedRoute({ allowedRoles }) {
   const userStr = localStorage.getItem("auth_user");
+
   if (!userStr) {
     return <Navigate to="/logout" replace />;
   }
-  return <Navigate to="/signup" replace />;
-}
+
   try {
     const user = JSON.parse(userStr);
+
     if (!allowedRoles.includes(user.role)) {
-      return <Navigate to={user.role === "admin" ? "/admin-dashboard" : "/sponsor-dashboard"} replace />;
+      return (
+        <Navigate
+          to={user.role === "admin" ? "/admin-dashboard" : "/sponsor-dashboard"}
+          replace
+        />
+      );
     }
+
     return <Outlet />;
   } catch (e) {
     localStorage.removeItem("auth_user");
@@ -139,6 +149,7 @@ export default function AppRoutes() {
           <Route path="/delete-account" element={<DeleteAccount />} />
           <Route path="/buy-coupons" element={<BuyCoupons />} />
           <Route path="/my-coupons" element={<MyCoupons />} />
+          <Route path="/receipt/:transactionId" element={<ReceiptScreen />} />
         </Route>
 
         {/* Shared Protected routes */}

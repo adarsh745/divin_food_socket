@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   X,
   Check,
@@ -15,8 +16,7 @@ import {
 
 export default function NotificationsDropdown({ onClose, notifications, tabs }) {
   const [activeTab, setActiveTab] = useState("All");
-
-
+  const navigate = useNavigate();
 
   const filteredNotifications = activeTab === "All"
     ? notifications
@@ -28,9 +28,18 @@ export default function NotificationsDropdown({ onClose, notifications, tabs }) 
     setNotifications([]);
   };
 
-  const handleAction = (id, text) => {
-    alert(`Triggered: ${text} for Notification #${id}`);
-  };
+ const handleAction = (notification) => {
+  if (
+    notification.title === "Coupon Purchase Successful" ||
+    notification.actionText === "View Receipt"
+  ) {
+    navigate(`/receipt/${notification.transactionId || notification.id}`);
+    onClose();
+    return;
+  }
+
+  alert(`Triggered: ${notification.actionText}`);
+};
 
   return (
     <>
@@ -102,7 +111,7 @@ export default function NotificationsDropdown({ onClose, notifications, tabs }) 
                       {n.time}
                     </span>
                     <button
-                      onClick={() => handleAction(n.id, n.actionText)}
+                      onClick={() => handleAction(n)}
                       className="text-[10px] font-bold text-orange-600 border border-orange-200 hover:bg-orange-50/80 rounded-md px-2 py-0.5 cursor-pointer transition-all bg-white"
                     >
                       {n.actionText}
@@ -136,6 +145,6 @@ export default function NotificationsDropdown({ onClose, notifications, tabs }) 
           </button>
         </div>
       </div>
-    </>
+</>
   );
 }

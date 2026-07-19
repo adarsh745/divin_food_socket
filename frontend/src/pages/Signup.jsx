@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Smartphone, Map, Building, ChevronDown, Globe, ArrowRight, ArrowLeft, Mail, Lock, Clock, Check, Eye, EyeOff } from "lucide-react";
+import { User, Smartphone, Map, Building, ChevronDown, Globe, ArrowRight, ArrowLeft, Mail, Clock, Check } from "lucide-react";
+import api from "../services/api";
 
 export default function Signup({ onLoginClick }) {
     const navigate = useNavigate();
@@ -15,20 +16,40 @@ export default function Signup({ onLoginClick }) {
         coupons: "",
         referral: "",
         email: "",
-        password: "",
         selectedProgramCenter: "",
-        
     });
     const [focused, setFocused] = useState("");
     const [hoverBtn, setHoverBtn] = useState("");
     const [errors, setErrors] = useState({});
-    const [showPassword, setShowPassword] = useState(false);
+    const [mobileVerified, setMobileVerified] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const [generatedOtp, setGeneratedOtp] = useState("");
+    const [otpInput, setOtpInput] = useState("");
+    const [showOtpField, setShowOtpField] = useState(false);
+    const [hasSpecialOccasion, setHasSpecialOccasion] = useState(false);
+    const [hasReferral, setHasReferral] = useState(false);
+    const [paymentSuccess, setPaymentSuccess] = useState(false);
+    const [referralVerified, setReferralVerified] = useState(false);
+    const [verifyingReferral, setVerifyingReferral] = useState(false);
 
     // Reset scroll to top on page open/mount and step changes
     useEffect(() => {
         window.scrollTo(0, 0);
         setErrors({});
     }, [step]);
+
+    useEffect(() => {
+        if (paymentSuccess) {
+            const timer = setTimeout(() => {
+                if (onLoginClick) {
+                    onLoginClick();
+                } else {
+                    navigate("/login");
+                }
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [paymentSuccess, navigate, onLoginClick]);
 
     // Calculate the total amount based on the number of coupons
     const amount = form.coupons ? (Number(form.coupons) * 105).toFixed(2) : "0.00";
@@ -42,6 +63,13 @@ export default function Signup({ onLoginClick }) {
             if (value.length > 10) {
                 value = value.slice(0, 10);
             }
+            setMobileVerified(false);
+            setGeneratedOtp("");
+            setOtpInput("");
+            setShowOtpField(false);
+        }
+        if (name === "referral") {
+            setReferralVerified(false);
         }
         if (name === "coupons") {
             value = value.replace(/\D/g, "");
@@ -54,7 +82,63 @@ export default function Signup({ onLoginClick }) {
         }
     };
 
-    const handleNext = () => {
+    const handleVerifyReferral = async () => {
+        if (!form.referral.trim()) {
+            setErrors({ ...errors, referral: "Referral Number is required" });
+            return;
+        }
+        setVerifyingReferral(true);
+        try {
+            await api.get(`/auth/verify-referral/${form.referral.trim()}`);
+            setReferralVerified(true);
+            setErrors({ ...errors, referral: "" });
+        } catch (err) {
+            console.error("Referral verification failed:", err);
+            const msg = err.response?.data?.detail || "Invalid referral code or code not found";
+            setErrors({ ...errors, referral: msg });
+            setReferralVerified(false);
+        } finally {
+            setVerifyingReferral(false);
+        }
+    };
+
+    const handleVerifyMobile = () => {
+        if (!form.mobile.trim()) {
+            setErrors({ ...errors, mobile: "Mobile Number is required" });
+            return;
+        }
+        if (form.mobile.length !== 10) {
+            setErrors({ ...errors, mobile: "Mobile Number must be exactly 10 digits" });
+            return;
+        }
+        const mobileRegex = /^[6-9]\d{9}$/;
+        if (!mobileRegex.test(form.mobile)) {
+            setErrors({ ...errors, mobile: "Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9" });
+            return;
+        }
+
+        setVerifying(true);
+        setTimeout(() => {
+            setVerifying(false);
+            const otpCode = Math.floor(1000 + Math.random() * 9000).toString();
+            setGeneratedOtp(otpCode);
+            setShowOtpField(true);
+            setOtpInput("");
+            setErrors({ ...errors, mobile: "", otp: "" });
+        }, 1000);
+    };
+
+    const handleConfirmOtp = () => {
+        if (otpInput === generatedOtp) {
+            setMobileVerified(true);
+            setShowOtpField(false);
+            setErrors({ ...errors, otp: "" });
+        } else {
+            setErrors({ ...errors, otp: "Invalid OTP. Please check the OTP displayed next to the mobile field." });
+        }
+    };
+
+    const handleNext = async () => {
         if (step === 1) {
             const tempErrors = {};
             if (!form.fullName.trim()) {
@@ -68,23 +152,15 @@ export default function Signup({ onLoginClick }) {
                 const mobileRegex = /^[6-9]\d{9}$/;
                 if (!mobileRegex.test(form.mobile)) {
                     tempErrors.mobile = "Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9";
+                } else if (!mobileVerified) {
+                    tempErrors.mobile = "Please verify your mobile number first";
                 }
             }
-            if (!form.email.trim()) {
-                tempErrors.email = "Email Address is required";
-            } else {
+            if (form.email.trim()) {
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                 if (!emailRegex.test(form.email)) {
                     tempErrors.email = "Please enter a valid email address";
                 }
-            }
-            if (!form.password.trim()) {
-                tempErrors.password = "Password is required";
-            } else if (form.password.length < 6) {
-                tempErrors.password = "Password must be at least 6 characters long";
-            }
-            if (!form.centre.trim()) {
-                tempErrors.centre = "Please select a Programme Center";
             }
 
             if (Object.keys(tempErrors).length > 0) {
@@ -94,8 +170,14 @@ export default function Signup({ onLoginClick }) {
         }
         if (step === 2) {
             const tempErrors = {};
+            if (!form.centre.trim()) {
+                tempErrors.centre = "Please select a Programme Center";
+            }
             if (!form.coupons.trim()) {
                 tempErrors.coupons = "Number of coupons is required";
+            }
+            if (hasReferral && !referralVerified) {
+                tempErrors.referral = "Please verify your referral number first";
             }
             if (!form.agreed) {
                 tempErrors.agreed = "You must agree to the terms & conditions to proceed";
@@ -106,14 +188,44 @@ export default function Signup({ onLoginClick }) {
                 return;
             }
         }
+        if (step === 3) {
+            const payload = {
+                email: form.email.trim() || null,
+                full_name: form.fullName.trim(),
+                mobile_number: form.mobile.trim(),
+                city: form.city || null,
+                district: form.district || null,
+                state: form.state || null,
+                programme_centre: form.centre || null,
+                occasion: form.occasion || null,
+                coupons_purchased: form.coupons ? Number(form.coupons) : 0,
+                referred_by_code: (hasReferral && referralVerified) ? form.referral.trim() : null,
+                role: "sponsor",
+                password: null
+            };
+
+            setErrors({});
+            setVerifying(true);
+            try {
+                await api.post("/auth/register", payload);
+                setPaymentSuccess(true);
+            } catch (err) {
+                console.error("Signup failed:", err);
+                const msg = err.response?.data?.detail || "Signup failed. Please try again.";
+                setErrors({ submit: msg });
+            } finally {
+                setVerifying(false);
+            }
+            return;
+        }
         if (step < 3) setStep(step + 1);
     };
 
-    const titles = ["Personal Information", "Purchase Details", "Payment"];
+    const titles = ["Personal Information", "Purchase Details", "Review & Payment"];
     const subtitles = [
         "Please Enter your basic details to get started",
         "Provide the required purchase details to continue with your sponsor registration.",
-        "Verify your mobile number"
+        "Review your registration details before payment"
     ];
 
     const StepBubble = ({ num, label }) => {
@@ -164,6 +276,16 @@ export default function Signup({ onLoginClick }) {
     const inputNoIconClass = (name) => `w-full h-11 py-0 px-4 rounded-lg border outline-none text-sm font-normal bg-white box-border text-[#541B08] transition-all duration-200 ${focused === name ? 'border-[#D1501A] ring-1 ring-[#D1501A]' : 'border-[#D9D9D9]'
         }`;
 
+    const SummaryRow = ({ label, value }) => {
+        if (!value) return null;
+        return (
+            <div className="flex justify-between py-1.5 border-b border-[#F3E8E2] last:border-0 text-xs sm:text-sm">
+                <span className="text-[#8C8C8C] font-semibold">{label}</span>
+                <span className="text-[#541B08] font-bold text-right">{value}</span>
+            </div>
+        );
+    };
+
     return (
         <div className="bg-[#FDF0E9] min-h-screen w-full flex flex-col items-center pt-3 pb-5 px-4 box-border font-['Outfit','Inter',sans-serif] relative">
 
@@ -199,21 +321,15 @@ export default function Signup({ onLoginClick }) {
             {/* Card Container */}
             <div className="bg-white w-full max-w-[600px] rounded-xl py-5 sm:py-6 px-4 sm:px-8 box-border shadow-[0_6px_20px_rgba(0,0,0,0.03)] text-left border border-[#F3E8E2]">
 
-                {step === 3 ? (
+                {paymentSuccess ? (
                     /* Payment Successful UI */
-                    <div className="flex flex-col items-center justify-center py-6 text-center">
+                    <div className="flex flex-col items-center justify-center py-6 text-center animate-fade-in">
                         <div className="w-[84px] h-[84px] rounded-full border-2 border-[#10B981] flex items-center justify-center mb-6">
                             <Check size={42} className="text-[#10B981] stroke-[2.5]" />
                         </div>
                         <h2 className="text-black text-2xl font-bold mb-2">Payment Successful</h2>
                         <p className="text-[#6B7280] text-sm mb-1 font-normal">Your payment has been processed successfully.</p>
-                        <p className="text-[#6B7280] text-sm mb-8 font-normal">Thank you for your purchase.</p>
-                        <button
-                            onClick={() => navigate("/")}
-                            className="bg-[#D1501A] hover:bg-[#BE4513] text-white py-2.5 px-10 rounded-lg text-sm font-bold transition-all duration-200 shadow-[0_4px_12px_rgba(209,80,26,0.2)] cursor-pointer"
-                        >
-                            Back to Home
-                        </button>
+                        <p className="text-[#D1501A] text-sm mb-8 font-bold animate-pulse">Redirecting to Login Page...</p>
                     </div>
                 ) : (
                     <>
@@ -243,7 +359,14 @@ export default function Signup({ onLoginClick }) {
 
                                     {/* Mobile Number */}
                                     <div>
-                                        <label className={labelClass}>Mobile Number <span className="text-[#D1501A]">*</span></label>
+                                        <label className={labelClass}>
+                                            Mobile Number <span className="text-[#D1501A]">*</span>
+                                            {generatedOtp && (
+                                                <span className="text-gray-500 font-semibold ml-2 select-all bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded text-[10px] sm:text-xs">
+                                                    OTP: {generatedOtp}
+                                                </span>
+                                            )}
+                                        </label>
                                         <div className="relative">
                                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
                                                 <Smartphone size={16} />
@@ -252,14 +375,60 @@ export default function Signup({ onLoginClick }) {
                                                 type="tel" name="mobile" placeholder="Enter your mobile number" maxLength="10" pattern="[6-9][0-9]{9}"
                                                 className={inputClass("mobile")} value={form.mobile} onChange={handle}
                                                 onFocus={() => setFocused("mobile")} onBlur={() => setFocused("")} required
+                                                style={{ paddingRight: "85px" }}
                                             />
+                                            {mobileVerified ? (
+                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-emerald-600 text-xs font-bold bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
+                                                    <Check size={12} />
+                                                    Verified
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled={verifying || !/^[6-9]\d{9}$/.test(form.mobile)}
+                                                    onClick={handleVerifyMobile}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-white bg-[#D1501A] hover:bg-[#BE4513] border-none py-1.5 px-3 rounded-lg transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                                                >
+                                                    {verifying ? "Verifying..." : "Verify"}
+                                                </button>
+                                            )}
                                         </div>
                                         {errors.mobile && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.mobile}</p>}
                                     </div>
 
+                                    {/* OTP Verification Input */}
+                                    {showOtpField && !mobileVerified && (
+                                        <div className="animate-fade-in mt-1 p-3.5 bg-orange-50/50 border border-orange-100 rounded-xl">
+                                            <label className={labelClass}>Enter OTP <span className="text-[#D1501A]">*</span></label>
+                                            <div className="relative">
+                                                <input
+                                                    type="text"
+                                                    placeholder="Enter 4-digit OTP"
+                                                    maxLength="4"
+                                                    className={inputNoIconClass("otp")}
+                                                    value={otpInput}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value.replace(/\D/g, "");
+                                                        setOtpInput(val);
+                                                        if (errors.otp) setErrors({ ...errors, otp: "" });
+                                                    }}
+                                                    style={{ paddingRight: "85px" }}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={handleConfirmOtp}
+                                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-white bg-[#D1501A] hover:bg-[#BE4513] border-none py-1.5 px-3 rounded-lg transition-all duration-200 cursor-pointer shadow-sm"
+                                                >
+                                                    Submit
+                                                </button>
+                                            </div>
+                                            {errors.otp && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.otp}</p>}
+                                        </div>
+                                    )}
+
                                     {/* Email Address */}
                                     <div>
-                                        <label className={labelClass}>Email Address <span className="text-[#D1501A]">*</span></label>
+                                        <label className={labelClass}>Email Address <span className="text-[#8C8C8C] font-normal">(Optional)</span></label>
                                         <div className="relative">
                                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
                                                 <Mail size={16} />
@@ -267,63 +436,12 @@ export default function Signup({ onLoginClick }) {
                                             <input
                                                 type="email" name="email" placeholder="Enter your email address"
                                                 className={inputClass("email")} value={form.email} onChange={handle}
-                                                onFocus={() => setFocused("email")} onBlur={() => setFocused("")} required
+                                                onFocus={() => setFocused("email")} onBlur={() => setFocused("")}
                                             />
                                         </div>
                                         {errors.email && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.email}</p>}
                                     </div>
 
-                                    {/* Password */}
-                                    <div>
-                                        <label className={labelClass}>Password <span className="text-[#D1501A]">*</span></label>
-                                        <div className="relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
-                                                <Lock size={16} />
-                                            </span>
-                                            <input
-                                                type={showPassword ? "text" : "password"} name="password" placeholder="Enter your password"
-                                                className={inputClass("password")} value={form.password} onChange={handle}
-                                                onFocus={() => setFocused("password")} onBlur={() => setFocused("")} required
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowPassword(!showPassword)}
-                                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] hover:text-[#541B08] flex items-center bg-transparent border-none p-0 cursor-pointer"
-                                            >
-                                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                            </button>
-                                        </div>
-                                        {errors.password && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.password}</p>}
-                                    </div>
-
-                                    {/* Select Programme Center */}
-                                    <div>
-                                        <label className={labelClass}>Select Programme Center <span className="text-[#D1501A]">*</span></label>
-                                        <div className="relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
-                                                <Map size={16} />
-                                            </span>
-                                            <select
-                                                name="centre" className={`${inputClass("centre")} appearance-none cursor-pointer ${form.centre ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
-                                                value={form.centre} onChange={handle}
-                                                onFocus={() => setFocused("centre")} onBlur={() => setFocused("")} required
-                                            >
-                                                <option value="" disabled>Select programme center</option>
-                                                <option value="Center A">Center A</option>
-                                                <option value="Center B">Center B</option>
-                                                <option value="Center C">Center C</option>
-                                            </select>
-                                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
-                                                <ChevronDown size={16} />
-                                            </span>
-                                        </div>
-                                        {errors.centre && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.centre}</p>}
-                                    </div>
-                                </>
-                            )}
-
-                            {step === 2 && (
-                                <>
                                     {/* State */}
                                     <div>
                                         <label className={labelClass}>Select State</label>
@@ -386,28 +504,77 @@ export default function Signup({ onLoginClick }) {
                                             </span>
                                         </div>
                                     </div>
+                                </>
+                            )}
 
-                                    {/* Add Occasion */}
+                            {step === 2 && (
+                                <>
+                                    {/* Select Programme Center */}
                                     <div>
-                                        <label className={labelClass}>Add Occasion</label>
+                                        <label className={labelClass}>Select Programme Center <span className="text-[#D1501A]">*</span></label>
                                         <div className="relative">
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                                <Map size={16} />
+                                            </span>
                                             <select
-                                                name="occasion" className={`${inputNoIconClass("occasion")} appearance-none cursor-pointer ${form.occasion ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
-                                                value={form.occasion || ""} onChange={handle}
-                                                onFocus={() => setFocused("occasion")} onBlur={() => setFocused("")}
+                                                name="centre" className={`${inputClass("centre")} appearance-none cursor-pointer ${form.centre ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                                value={form.centre} onChange={handle}
+                                                onFocus={() => setFocused("centre")} onBlur={() => setFocused("")} required
                                             >
-                                                <option value="" disabled>Select Occasion</option>
-                                                <option value="Birthday">Birthday</option>
-                                                <option value="Anniversary">Anniversary</option>
-                                                <option value="Festival">Festival</option>
-                                                <option value="Memorial">Memorial</option>
-                                                <option value="Other">Other</option>
+                                                <option value="" disabled>Select programme center</option>
+                                                <option value="Center A">Center A</option>
+                                                <option value="Center B">Center B</option>
+                                                <option value="Center C">Center C</option>
                                             </select>
                                             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
                                                 <ChevronDown size={16} />
                                             </span>
                                         </div>
+                                        {errors.centre && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.centre}</p>}
                                     </div>
+
+                                    {/* Special Occasion Checkbox */}
+                                    <div className="flex items-center gap-2.5 my-1.5 select-none">
+                                        <input
+                                            type="checkbox"
+                                            id="hasSpecialOccasion"
+                                            checked={hasSpecialOccasion}
+                                            onChange={(e) => {
+                                                setHasSpecialOccasion(e.target.checked);
+                                                if (!e.target.checked) {
+                                                    setForm(prev => ({ ...prev, occasion: "" }));
+                                                }
+                                            }}
+                                            className="w-4 h-4 rounded border-[#D9D9D9] accent-[#D1501A] cursor-pointer"
+                                        />
+                                        <label htmlFor="hasSpecialOccasion" className="text-xs text-[#541B08] cursor-pointer font-semibold">
+                                            Do you want to add a Special Occasion?
+                                        </label>
+                                    </div>
+
+                                    {/* Add Occasion */}
+                                    {hasSpecialOccasion && (
+                                        <div className="animate-fade-in">
+                                            <label className={labelClass}>Special Occasion</label>
+                                            <div className="relative">
+                                                <select
+                                                    name="occasion" className={`${inputNoIconClass("occasion")} appearance-none cursor-pointer ${form.occasion ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                                    value={form.occasion || ""} onChange={handle}
+                                                    onFocus={() => setFocused("occasion")} onBlur={() => setFocused("")}
+                                                >
+                                                    <option value="" disabled>Select Occasion</option>
+                                                    <option value="Birthday">Birthday</option>
+                                                    <option value="Anniversary">Anniversary</option>
+                                                    <option value="Festival">Festival</option>
+                                                    <option value="Memorial">Memorial</option>
+                                                    <option value="Other">Other</option>
+                                                </select>
+                                                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                                    <ChevronDown size={16} />
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Number of coupons */}
                                     <div>
@@ -429,20 +596,65 @@ export default function Signup({ onLoginClick }) {
                                         />
                                     </div>
 
-                                    {/* Referral Code (Optional) */}
-                                    <div>
-                                        <label className={labelClass}>Referal Number</label>
-                                        <div className="relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
-                                                <Building size={16} />
-                                            </span>
-                                            <input
-                                                type="text" name="referral" placeholder="Enter referral number"
-                                                className={inputClass("referral")} value={form.referral} onChange={handle}
-                                                onFocus={() => setFocused("referral")} onBlur={() => setFocused("")}
-                                            />
-                                        </div>
+                                    {/* Referral Checkbox */}
+                                    <div className="flex items-center gap-2.5 my-1.5 select-none">
+                                        <input
+                                            type="checkbox"
+                                            id="hasReferral"
+                                            checked={hasReferral}
+                                            onChange={(e) => {
+                                                setHasReferral(e.target.checked);
+                                                if (!e.target.checked) {
+                                                    setForm(prev => ({ ...prev, referral: "" }));
+                                                }
+                                            }}
+                                            className="w-4 h-4 rounded border-[#D9D9D9] accent-[#D1501A] cursor-pointer"
+                                        />
+                                        <label htmlFor="hasReferral" className="text-xs text-[#541B08] cursor-pointer font-semibold">
+                                            Do you have a Referral Number?
+                                        </label>
                                     </div>
+
+                                    {/* Referral Code (Optional) */}
+                                    {hasReferral && (
+                                        <div className="animate-fade-in">
+                                            <label className={labelClass}>
+                                                Referal Number
+                                                {referralVerified && (
+                                                    <span className="text-emerald-600 font-semibold ml-2 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] sm:text-xs">
+                                                        Applied
+                                                    </span>
+                                                )}
+                                            </label>
+                                            <div className="relative">
+                                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
+                                                    <Building size={16} />
+                                                </span>
+                                                <input
+                                                    type="text" name="referral" placeholder="Enter referral number"
+                                                    className={inputClass("referral")} value={form.referral} onChange={handle}
+                                                    onFocus={() => setFocused("referral")} onBlur={() => setFocused("")}
+                                                    style={{ paddingRight: "85px" }}
+                                                />
+                                                {referralVerified ? (
+                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-emerald-600 text-xs font-bold bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
+                                                        <Check size={12} />
+                                                        Verified
+                                                    </span>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        disabled={verifyingReferral || !form.referral.trim()}
+                                                        onClick={handleVerifyReferral}
+                                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-white bg-[#D1501A] hover:bg-[#BE4513] border-none py-1.5 px-3 rounded-lg transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                                                    >
+                                                        {verifyingReferral ? "Verifying..." : "Verify"}
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {errors.referral && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.referral}</p>}
+                                        </div>
+                                    )}
 
                                     {/* Warning Note */}
                                     <div className="text-[13px] leading-normal mt-1">
@@ -474,30 +686,79 @@ export default function Signup({ onLoginClick }) {
                                     </div>
                                 </>
                             )}
+
+                            {step === 3 && (
+                                <div className="flex flex-col gap-4 animate-fade-in">
+                                    <div className="bg-[#FFF8F5] border border-[#FCDCCB] rounded-xl p-4">
+                                        <h3 className="text-[#D1501A] font-bold text-xs mb-3 uppercase tracking-wider border-b border-[#FCDCCB] pb-1">
+                                            Personal Information
+                                        </h3>
+                                        <div className="flex flex-col gap-2">
+                                            <SummaryRow label="Full Name" value={form.fullName} />
+                                            <SummaryRow label="Mobile Number" value={form.mobile} />
+                                            {form.email && <SummaryRow label="Email Address" value={form.email} />}
+                                            {form.state && <SummaryRow label="State" value={form.state} />}
+                                            {form.district && <SummaryRow label="District" value={form.district} />}
+                                            {form.city && <SummaryRow label="City" value={form.city} />}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-[#FFF8F5] border border-[#FCDCCB] rounded-xl p-4">
+                                        <h3 className="text-[#D1501A] font-bold text-xs mb-3 uppercase tracking-wider border-b border-[#FCDCCB] pb-1">
+                                            Purchase & Center Details
+                                        </h3>
+                                        <div className="flex flex-col gap-2">
+                                            <SummaryRow label="Programme Center" value={form.centre} />
+                                            <SummaryRow label="No. of Coupons" value={form.coupons} />
+                                            {form.occasion && <SummaryRow label="Special Occasion" value={form.occasion} />}
+                                            {form.referral && <SummaryRow label="Referral Number" value={form.referral} />}
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-[#FFF3EE] border-2 border-[#D1501A] rounded-xl p-4 flex justify-between items-center my-2">
+                                        <div>
+                                            <span className="block text-[10px] text-[#8C8C8C] font-bold uppercase tracking-wider">Total Payable Amount</span>
+                                            <span className="text-[#541B08] text-xl font-bold">₹{amount}</span>
+                                        </div>
+                                        <span className="text-[10px] text-[#D1501A] bg-[#FFF3EE] border border-[#D1501A] px-2.5 py-1 rounded-full font-bold uppercase">
+                                            ₹105 per coupon
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
                         </div>
+
+                        {/* Submit Errors */}
+                        {errors.submit && (
+                            <p className="text-red-500 text-xs mt-3 font-semibold text-center bg-red-50 border border-red-200 p-2.5 rounded-lg animate-pulse">
+                                {errors.submit}
+                            </p>
+                        )}
 
                         {/* Footer Buttons */}
                         <div className={`flex gap-4 mt-6 ${step === 1 ? 'justify-stretch' : 'justify-between'}`}>
                             {step > 1 && (
                                 <button
+                                    disabled={verifying}
                                     onClick={() => setStep(step - 1)}
                                     onMouseEnter={() => setHoverBtn("back")}
                                     onMouseLeave={() => setHoverBtn("")}
                                     className={`border border-[#D1501A] text-[#D1501A] py-2.5 px-6 rounded-lg text-sm font-bold cursor-pointer flex items-center gap-2 transition-all duration-200 ${hoverBtn === "back" ? "bg-[#FFF3EE]" : "bg-white"
-                                        }`}
+                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
                                 >
                                     <ArrowLeft size={14} />
                                     Back
                                 </button>
                             )}
                             <button
+                                disabled={verifying}
                                 onClick={handleNext}
                                 onMouseEnter={() => setHoverBtn("next")}
                                 onMouseLeave={() => setHoverBtn("")}
                                 className={`text-white border-none py-2.5 px-6 rounded-lg text-sm font-bold cursor-pointer flex items-center justify-center gap-2 transition-all duration-200 shadow-[0_4px_12px_rgba(209,80,26,0.2)] ${hoverBtn === "next" ? "bg-[#BE4513]" : "bg-[#D1501A]"
-                                    } ${step === 1 ? "flex-1" : "flex-initial"}`}
+                                    } ${step === 1 ? "flex-1" : "flex-initial"} disabled:opacity-75 disabled:cursor-not-allowed`}
                             >
-                                {step === 1 ? "Save & Continue" : "Submit"}
+                                {step === 1 ? "Save & Continue" : step === 2 ? "Submit" : verifying ? "Processing..." : `Pay ₹${amount}`}
                                 <ArrowRight size={16} />
                             </button>
                         </div>
@@ -507,21 +768,21 @@ export default function Signup({ onLoginClick }) {
 
             {/* Bottom Footer Login Link */}
             {step < 3 && (
-             <div className="mt-6 text-center">
-    <span className="text-[#7D7D7D] text-sm font-medium">
-        Already have an account?{" "}
-        <button
-            type="button"
-            onClick={() => {
-                if (onLoginClick) onLoginClick();
-                else navigate("/login");
-            }}
-            className="text-[#D1501A] font-bold bg-transparent border-none p-0 cursor-pointer"
-        >
-            Login
-        </button>
-    </span>
-</div>
+                <div className="mt-6 text-center">
+                    <span className="text-[#7D7D7D] text-sm font-medium">
+                        Already have an account?{" "}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (onLoginClick) onLoginClick();
+                                else navigate("/login");
+                            }}
+                            className="text-[#D1501A] font-bold bg-transparent border-none p-0 cursor-pointer"
+                        >
+                            Login
+                        </button>
+                    </span>
+                </div>
             )}
         </div>
     );

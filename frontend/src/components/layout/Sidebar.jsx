@@ -157,8 +157,6 @@ export default function Sidebar({ isOpen, onClose }) {
         "/pos-transaction",
         "/facility-center",
         "/facility-transaction",
-        "/referral-n-reward-points",
-
         "/constituencies"
       ].includes(menu.path);
     } else if (userRole === "sponsor") {
@@ -168,6 +166,7 @@ export default function Sidebar({ isOpen, onClose }) {
         "/my-coupons",
         "/coupon-purchased-list",
         "/sponsor-coupon-history",
+        "/referral-n-reward-points",
         "/delete-account"
       ].includes(menu.path);
     }

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { User, Smartphone, Map, Building, ChevronDown, Globe, ArrowRight, ArrowLeft, Mail, Clock, Check } from "lucide-react";
 import api from "../services/api";
+import axios from "axios";
+import { createOrder, verifyPayment, } from "../services/paymentService";
 
 export default function Signup({ onLoginClick }) {
     const navigate = useNavigate();
@@ -189,33 +191,7 @@ export default function Signup({ onLoginClick }) {
             }
         }
         if (step === 3) {
-            const payload = {
-                email: form.email.trim() || null,
-                full_name: form.fullName.trim(),
-                mobile_number: form.mobile.trim(),
-                city: form.city || null,
-                district: form.district || null,
-                state: form.state || null,
-                programme_centre: form.centre || null,
-                occasion: form.occasion || null,
-                coupons_purchased: form.coupons ? Number(form.coupons) : 0,
-                referred_by_code: (hasReferral && referralVerified) ? form.referral.trim() : null,
-                role: "sponsor",
-                password: null
-            };
-
-            setErrors({});
-            setVerifying(true);
-            try {
-                await api.post("/auth/register", payload);
-                setPaymentSuccess(true);
-            } catch (err) {
-                console.error("Signup failed:", err);
-                const msg = err.response?.data?.detail || "Signup failed. Please try again.";
-                setErrors({ submit: msg });
-            } finally {
-                setVerifying(false);
-            }
+            handlePayment();
             return;
         }
         if (step < 3) setStep(step + 1);
@@ -244,26 +220,6 @@ export default function Signup({ onLoginClick }) {
         );
     };
 
-    const handleOtpChange = (val, index) => {
-        if (isNaN(Number(val))) return;
-        const newOtp = [...otp];
-        newOtp[index] = val.slice(-1);
-        setOtp(newOtp);
-        if (val && index < 3) {
-            const nextInput = document.getElementById(`otp-${index + 1}`);
-            if (nextInput) nextInput.focus();
-        }
-    };
-
-    const handleOtpKeyDown = (e, index) => {
-        if (e.key === "Backspace" && !otp[index] && index > 0) {
-            const prevInput = document.getElementById(`otp-${index - 1}`);
-            if (prevInput) {
-                prevInput.focus();
-            }
-        }
-    };
-
     // Lists for State, District, and City selectors
     const states = ["Delhi", "Maharashtra", "Karnataka", "Tamil Nadu", "Uttar Pradesh"];
     const districts = ["Central Delhi", "Mumbai Suburban", "Bengaluru Urban", "Chennai", "Gautam Buddha Nagar"];
@@ -286,9 +242,98 @@ export default function Signup({ onLoginClick }) {
         );
     };
 
+    // Payment gateway integration
+    const handlePayment = async () => {
+        setErrors({});
+        setVerifying(true);
+        try {
+            const payload = {
+                email: form.email.trim() || null,
+                full_name: form.fullName.trim(),
+                mobile_number: form.mobile.trim(),
+                city: form.city || null,
+                district: form.district || null,
+                state: form.state || null,
+                programme_centre: form.centre || null,
+                occasion: form.occasion || null,
+                coupons_purchased: form.coupons ? Number(form.coupons) : 0,
+                referred_by_code: (hasReferral && referralVerified) ? form.referral.trim() : null,
+                role: "sponsor",
+                password: null,
+            };
+
+            // 1. Create user account first
+            const user = await api.post("/auth/register", payload);
+            console.log("Registered user response:", user);
+            const userId = user.data.id;
+
+            // 2. Create Razorpay order
+            const order = await createOrder(Number(amount));
+
+            const options = {
+                key: order.key_id,
+                amount: order.amount,
+                currency: order.currency,
+                order_id: order.order_id,
+
+                name: "Divine Food",
+                description: "Coupon Purchase",
+
+                handler: async function (response) {
+                    try {
+                        await verifyPayment({
+                            user_id: userId,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature,
+                        });
+
+                        setPaymentSuccess(true);
+                    } catch (err) {
+                        console.error("Payment Verification Failed:", err);
+                        const msg = err.response?.data?.detail || "Payment Verification Failed";
+                        setErrors({ submit: msg });
+                        alert("Payment Verification Failed");
+                    } finally {
+                        setVerifying(false);
+                    }
+                },
+
+                prefill: {
+                    name: form.fullName,
+                    email: form.email,
+                    contact: form.mobile,
+                },
+
+                theme: {
+                    color: "#D1501A",
+                },
+                modal: {
+                    ondismiss: function () {
+                        setVerifying(false);
+                    }
+                }
+            };
+
+            const razorpay = new window.Razorpay(options);
+
+            razorpay.on("payment.failed", function (response) {
+                console.error("Payment failed:", response.error);
+                alert(response.error?.description || "Payment failed");
+                setVerifying(false);
+            });
+
+            razorpay.open();
+        } catch (error) {
+            console.error("Registration or payment error:", error);
+            const msg = error.response?.data?.detail || error.message || "Unable to complete registration or create payment order.";
+            setErrors({ submit: msg });
+            setVerifying(false);
+        }
+    };
+
     return (
         <div className="bg-[#FDF0E9] min-h-screen w-full flex flex-col items-center pt-3 pb-5 px-4 box-border font-['Outfit','Inter',sans-serif] relative">
-
             {/* Language Selector: self-end on mobile to prevent overlapping, absolute on desktop */}
             <div className="self-end sm:absolute sm:right-5 sm:top-4 z-10 mb-2 sm:mb-0">
                 <div className="flex items-center gap-1.5 bg-white py-1.5 px-3 rounded-lg border border-[#E5E7EB] cursor-pointer text-[13px] font-semibold text-[#1F2937]">

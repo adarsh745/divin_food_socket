@@ -5,6 +5,47 @@ import api from "../services/api";
 import axios from "axios";
 import { createOrder, verifyPayment, } from "../services/paymentService";
 
+// Helper to extract a human-readable string message from Axios / API errors
+const extractErrorMessage = (error) => {
+    if (!error) return "An unknown error occurred.";
+    
+    // Check for network errors, CORS issues, or server down
+    if (error.code === "ERR_NETWORK" || error.message?.toLowerCase().includes("network error")) {
+        return "Network connection failed. Please ensure the backend server is running and CORS is configured properly.";
+    }
+
+    if (error.response) {
+        const data = error.response.data;
+        if (data) {
+            // Handle FastAPI HTTPException detail
+            if (data.detail !== undefined && data.detail !== null) {
+                if (typeof data.detail === "string") {
+                    return data.detail;
+                }
+                if (Array.isArray(data.detail)) {
+                    // FastAPI 422 validation errors
+                    return data.detail
+                        .map((err) => {
+                            const field = err.loc && err.loc.length > 0 ? err.loc[err.loc.length - 1] : "";
+                            const msg = err.msg || "Invalid value";
+                            return field ? `${field}: ${msg}` : msg;
+                        })
+                        .join(", ");
+                }
+                if (typeof data.detail === "object") {
+                    return data.detail.message || data.detail.msg || JSON.stringify(data.detail);
+                }
+            }
+
+            // Other generic API error responses
+            if (typeof data.message === "string") return data.message;
+            if (typeof data.error === "string") return data.error;
+        }
+    }
+
+    return error.message || "An unexpected error occurred.";
+};
+
 export default function Signup({ onLoginClick }) {
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
@@ -14,7 +55,7 @@ export default function Signup({ onLoginClick }) {
         city: "",
         state: "",
         district: "",
-        centre: "",
+        program_center_id: "",
         coupons: "",
         referral: "",
         email: "",
@@ -31,8 +72,11 @@ export default function Signup({ onLoginClick }) {
     const [hasSpecialOccasion, setHasSpecialOccasion] = useState(false);
     const [hasReferral, setHasReferral] = useState(false);
     const [paymentSuccess, setPaymentSuccess] = useState(false);
+    const [paymentDetails, setPaymentDetails] = useState(null);
+    const [countdown, setCountdown] = useState(6);
     const [referralVerified, setReferralVerified] = useState(false);
     const [verifyingReferral, setVerifyingReferral] = useState(false);
+    const [programCenters, setProgramCenters] = useState([]);
 
     // Reset scroll to top on page open/mount and step changes
     useEffect(() => {
@@ -41,20 +85,42 @@ export default function Signup({ onLoginClick }) {
     }, [step]);
 
     useEffect(() => {
-        if (paymentSuccess) {
-            const timer = setTimeout(() => {
-                if (onLoginClick) {
-                    onLoginClick();
-                } else {
-                    navigate("/login");
-                }
-            }, 2000);
-            return () => clearTimeout(timer);
+        let interval;
+        if (paymentSuccess && countdown > 0) {
+            interval = setInterval(() => {
+                setCountdown((prev) => prev - 1);
+            }, 1000);
+        } else if (paymentSuccess && countdown === 0) {
+            if (onLoginClick) {
+                onLoginClick();
+            } else {
+                navigate("/login");
+            }
         }
-    }, [paymentSuccess, navigate, onLoginClick]);
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [paymentSuccess, countdown, navigate, onLoginClick]);
+
+
+    //programm centers
+    const fetchProgramCenters = async () => {
+        try {
+            const response = await api.get("/program-centers");
+            setProgramCenters(response.data);
+        } catch (err) {
+            console.error("Failed to fetch program centers", err);
+        }
+    };
+
+    useEffect(() => {
+        fetchProgramCenters();
+    }, []);
 
     // Calculate the total amount based on the number of coupons
     const amount = form.coupons ? (Number(form.coupons) * 105).toFixed(2) : "0.00";
+    const selectedCenter = programCenters.find(c => c.id === form.program_center_id);
+    const centerName = selectedCenter ? selectedCenter.center_name : "";
 
     const handle = (e) => {
         let { name, value } = e.target;
@@ -96,7 +162,7 @@ export default function Signup({ onLoginClick }) {
             setErrors({ ...errors, referral: "" });
         } catch (err) {
             console.error("Referral verification failed:", err);
-            const msg = err.response?.data?.detail || "Invalid referral code or code not found";
+            const msg = extractErrorMessage(err);
             setErrors({ ...errors, referral: msg });
             setReferralVerified(false);
         } finally {
@@ -172,8 +238,8 @@ export default function Signup({ onLoginClick }) {
         }
         if (step === 2) {
             const tempErrors = {};
-            if (!form.centre.trim()) {
-                tempErrors.centre = "Please select a Programme Center";
+            if (!form.program_center_id.trim()) {
+                tempErrors.program_center_id = "Please select a Programme Center";
             }
             if (!form.coupons.trim()) {
                 tempErrors.coupons = "Number of coupons is required";
@@ -248,30 +314,32 @@ export default function Signup({ onLoginClick }) {
         setVerifying(true);
         try {
             const payload = {
-                email: form.email.trim() || null,
-                full_name: form.fullName.trim(),
-                mobile_number: form.mobile.trim(),
-                city: form.city || null,
-                district: form.district || null,
-                state: form.state || null,
-                programme_centre: form.centre || null,
-                occasion: form.occasion || null,
-                coupons_purchased: form.coupons ? Number(form.coupons) : 0,
-                referred_by_code: (hasReferral && referralVerified) ? form.referral.trim() : null,
-                role: "sponsor",
-                password: null,
+                name: form.fullName.trim(),
+                phone_no: form.mobile.trim(),
+                program_center_id: form.program_center_id,
+
+                referral_code: form.referral || null,
+                state: form.state,
+                district: form.district,
+                city: form.city,
+
+                no_of_coupons: Number(form.coupons)
+
+
             };
 
             // 1. Create user account first
-            const user = await api.post("/auth/register", payload);
+            const user = await api.post("/sponsor_authentication/register", payload);
             console.log("Registered user response:", user);
-            const userId = user.data.id;
+            const userId = user.data.purchase_id;
 
             // 2. Create Razorpay order
-            const order = await createOrder(Number(amount));
+            const order = await createOrder(userId);
+            console.log("ENV KEY:", import.meta.env.VITE_RAZORPAY_KEY_ID);
+            console.log("Order:", order);
 
             const options = {
-                key: order.key_id,
+                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
                 amount: order.amount,
                 currency: order.currency,
                 order_id: order.order_id,
@@ -282,18 +350,29 @@ export default function Signup({ onLoginClick }) {
                 handler: async function (response) {
                     try {
                         await verifyPayment({
-                            user_id: userId,
+                            purchase_id: userId,
                             razorpay_order_id: response.razorpay_order_id,
                             razorpay_payment_id: response.razorpay_payment_id,
                             razorpay_signature: response.razorpay_signature,
                         });
 
+                        setPaymentDetails({
+                            paymentId: response.razorpay_payment_id,
+                            orderId: response.razorpay_order_id,
+                            amount: amount,
+                            coupons: form.coupons,
+                            center: centerName,
+                            date: new Date().toLocaleString("en-IN", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                            }),
+                        });
                         setPaymentSuccess(true);
                     } catch (err) {
                         console.error("Payment Verification Failed:", err);
-                        const msg = err.response?.data?.detail || "Payment Verification Failed";
+                        const msg = extractErrorMessage(err);
                         setErrors({ submit: msg });
-                        alert("Payment Verification Failed");
+                        alert("Payment Verification Failed: " + msg);
                     } finally {
                         setVerifying(false);
                     }
@@ -326,7 +405,7 @@ export default function Signup({ onLoginClick }) {
             razorpay.open();
         } catch (error) {
             console.error("Registration or payment error:", error);
-            const msg = error.response?.data?.detail || error.message || "Unable to complete registration or create payment order.";
+            const msg = extractErrorMessage(error);
             setErrors({ submit: msg });
             setVerifying(false);
         }
@@ -368,13 +447,13 @@ export default function Signup({ onLoginClick }) {
 
                 {paymentSuccess ? (
                     /* Payment Successful UI */
-                    <div className="flex flex-col items-center justify-center py-6 text-center animate-fade-in">
-                        <div className="w-[84px] h-[84px] rounded-full border-2 border-[#10B981] flex items-center justify-center mb-6">
-                            <Check size={42} className="text-[#10B981] stroke-[2.5]" />
+                    <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in">
+                        <div className="w-[84px] h-[84px] rounded-full border-2 border-emerald-500 flex items-center justify-center mb-6">
+                            <Check size={42} className="text-emerald-500 stroke-[2.5]" />
                         </div>
-                        <h2 className="text-black text-2xl font-bold mb-2">Payment Successful</h2>
-                        <p className="text-[#6B7280] text-sm mb-1 font-normal">Your payment has been processed successfully.</p>
-                        <p className="text-[#D1501A] text-sm mb-8 font-bold animate-pulse">Redirecting to Login Page...</p>
+                        <h2 className="text-[#541B08] text-2xl font-bold mb-2">Redirecting...</h2>
+                        <p className="text-[#8C8C8C] text-sm mb-1 font-normal">Your payment has been verified successfully.</p>
+                        <p className="text-[#D1501A] text-sm font-bold animate-pulse">Please wait a moment.</p>
                     </div>
                 ) : (
                     <>
@@ -562,20 +641,25 @@ export default function Signup({ onLoginClick }) {
                                                 <Map size={16} />
                                             </span>
                                             <select
-                                                name="centre" className={`${inputClass("centre")} appearance-none cursor-pointer ${form.centre ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
-                                                value={form.centre} onChange={handle}
+                                                name="program_center_id" className={`${inputClass("centre")} appearance-none cursor-pointer ${form.program_center_id ? 'text-[#541B08]' : 'text-[#8C8C8C]'}`}
+                                                value={form.program_center_id} onChange={handle}
                                                 onFocus={() => setFocused("centre")} onBlur={() => setFocused("")} required
                                             >
                                                 <option value="" disabled>Select programme center</option>
-                                                <option value="Center A">Center A</option>
-                                                <option value="Center B">Center B</option>
-                                                <option value="Center C">Center C</option>
+                                                {programCenters.map((center) => (
+                                                    <option
+                                                        key={center.id}
+                                                        value={center.id}
+                                                    >
+                                                        {center.center_name}
+                                                    </option>
+                                                ))}
                                             </select>
                                             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8C8C8C] flex items-center pointer-events-none">
                                                 <ChevronDown size={16} />
                                             </span>
                                         </div>
-                                        {errors.centre && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.centre}</p>}
+                                        {errors.program_center_id && <p className="text-red-500 text-xs mt-1 font-semibold text-left">{errors.program_center_id}</p>}
                                     </div>
 
                                     {/* Special Occasion Checkbox */}
@@ -753,7 +837,7 @@ export default function Signup({ onLoginClick }) {
                                             Purchase & Center Details
                                         </h3>
                                         <div className="flex flex-col gap-2">
-                                            <SummaryRow label="Programme Center" value={form.centre} />
+                                            <SummaryRow label="Programme Center" value={centerName} />
                                             <SummaryRow label="No. of Coupons" value={form.coupons} />
                                             {form.occasion && <SummaryRow label="Special Occasion" value={form.occasion} />}
                                             {form.referral && <SummaryRow label="Referral Number" value={form.referral} />}
@@ -827,6 +911,109 @@ export default function Signup({ onLoginClick }) {
                             Login
                         </button>
                     </span>
+                </div>
+            )}
+
+            {/* Payment Successful Popup Modal Overlay */}
+            {paymentSuccess && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white w-full max-w-[480px] rounded-2xl shadow-2xl p-6 sm:p-8 flex flex-col items-center relative overflow-hidden animate-scale-in border border-[#F3E8E2]">
+
+                        {/* Decorative Top Accent */}
+                        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-400 via-teal-500 to-emerald-500" />
+
+                        {/* Animated Checkmark Circle */}
+                        <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-500/20 flex items-center justify-center mb-5 relative mt-2 animate-bounce">
+                            <Check size={36} className="text-emerald-500 stroke-[3]" />
+                            <div className="absolute inset-0 rounded-full border-2 border-emerald-400 animate-ping opacity-20" />
+                        </div>
+
+                        {/* Title & Description */}
+                        <h2 className="text-[#10B981] text-2xl font-bold mb-2">Payment Successful!</h2>
+                        <p className="text-[#8C8C8C] text-xs sm:text-sm text-center mb-6 max-w-sm">
+                            Your payment has been verified. Your account has been registered successfully.
+                        </p>
+
+                        {/* Payment Details Container */}
+                        <div className="w-full bg-[#FFFBF9] border border-[#FCDCCB]/60 rounded-xl p-4 sm:p-5 mb-6 text-left relative">
+                            {/* Decorative Cutouts for Receipt Look */}
+                            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-3 h-6 bg-black/60 rounded-r-full -ml-1.5" />
+                            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-6 bg-black/60 rounded-l-full -mr-1.5" />
+
+                            <h3 className="text-[#D1501A] font-bold text-xs uppercase tracking-wider mb-3 border-b border-[#FCDCCB]/40 pb-2">
+                                Transaction Receipt
+                            </h3>
+
+                            <div className="flex flex-col gap-2.5 text-xs sm:text-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="text-[#8C8C8C] font-medium">Transaction ID</span>
+                                    <span className="text-[#541B08] font-mono font-bold select-all bg-[#FDF0E9] px-2 py-0.5 rounded text-[11px] sm:text-xs">
+                                        {paymentDetails?.paymentId || "Processing..."}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-[#8C8C8C] font-medium">Order ID</span>
+                                    <span className="text-[#541B08] font-mono font-semibold text-[11px] sm:text-xs">
+                                        {paymentDetails?.orderId || "Processing..."}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-[#8C8C8C] font-medium">Date & Time</span>
+                                    <span className="text-[#541B08] font-semibold text-right">
+                                        {paymentDetails?.date || new Date().toLocaleString()}
+                                    </span>
+                                </div>
+
+                                <div className="border-t border-dashed border-[#FCDCCB] my-1" />
+
+                                <div className="flex justify-between items-center">
+                                    <span className="text-[#8C8C8C] font-medium">Programme Center</span>
+                                    <span className="text-[#541B08] font-bold text-right">
+                                        {paymentDetails?.center || "N/A"}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-[#8C8C8C] font-medium">Coupons Purchased</span>
+                                    <span className="text-[#D1501A] font-extrabold">
+                                        {paymentDetails?.coupons || 0} Coupons
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center pt-1">
+                                    <span className="text-[#8C8C8C] font-semibold">Amount Paid</span>
+                                    <span className="text-emerald-600 font-extrabold text-base sm:text-lg">
+                                        ₹{paymentDetails?.amount || "0.00"}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Redirection Countdown Bar */}
+                        <div className="w-full flex flex-col items-center gap-2.5 mb-2">
+                            <button
+                                onClick={() => {
+                                    if (onLoginClick) onLoginClick();
+                                    else navigate("/login");
+                                }}
+                                className="w-full text-white bg-gradient-to-r from-[#D1501A] to-[#E05E29] hover:from-[#BE4513] hover:to-[#D1501A] border-none py-3 px-6 rounded-xl text-sm font-bold cursor-pointer transition-all duration-200 shadow-md shadow-orange-500/10 flex items-center justify-center gap-2 hover:scale-[1.01]"
+                            >
+                                Go to Login Page Now
+                                <ArrowRight size={16} />
+                            </button>
+
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#8C8C8C] mt-2">
+                                <span>Redirecting in <span className="text-[#D1501A] font-bold">{countdown}s</span></span>
+                                <div className="flex gap-1">
+                                    {[...Array(6)].map((_, i) => (
+                                        <div
+                                            key={i}
+                                            className={`h-1.5 rounded-full transition-all duration-300 ${i < countdown ? 'w-3 bg-[#FCDCCB]' : 'w-1.5 bg-[#D1501A]'
+                                                }`}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

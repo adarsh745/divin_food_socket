@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:8000/api/v1";
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8002/api/v1";
 
 const api = {
   get: async (url, options = {}) => {
@@ -18,13 +18,18 @@ const api = {
       return { data };
     } catch (error) {
       console.warn("API GET request failed, returning fallback mock response. Error:", error);
-      // Return fallback empty data structures to prevent UI crashes
-      return {
-        data: {
-          status: "success",
-          data: [],
-          message: "Mock/fallback data loaded"
+      // Return a proxy that acts as an array, but also contains fallback properties to prevent UI crashes
+      const fallbackTarget = [];
+      const fallbackData = new Proxy(fallbackTarget, {
+        get(target, prop, receiver) {
+          if (prop === "status") return "success";
+          if (prop === "message") return "Mock/fallback data loaded";
+          if (prop === "data") return receiver; // Self-reference, so response.data.data is also the proxy (acting as an empty array)
+          return Reflect.get(target, prop, receiver);
         }
+      });
+      return {
+        data: fallbackData
       };
     }
   },

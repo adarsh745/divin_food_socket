@@ -2,7 +2,16 @@ let socket = null;
 let messageHandler = null;
 
 export const connectSocket = (userId) => {
-    socket = new WebSocket("ws://localhost:8000/ws");
+    const apiVal = import.meta.env.VITE_API_URL || "http://localhost:8002/api/v1";
+    let wsUrl = "ws://localhost:8002/ws";
+    try {
+        const url = new URL(apiVal);
+        const wsScheme = url.protocol === "https:" ? "wss:" : "ws:";
+        wsUrl = `${wsScheme}//${url.host}/ws`;
+    } catch (e) {
+        console.error("Failed to parse VITE_API_URL for WebSocket:", e);
+    }
+    socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {
         console.log("✅ WebSocket Connected");

@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create Axios instance pointing to the FastAPI backend URL
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8001',
+    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8002/api/v1',
     headers: {
         'Content-Type': 'application/json',
     },

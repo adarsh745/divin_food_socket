@@ -8,7 +8,7 @@ import { createOrder, verifyPayment, } from "../services/paymentService";
 // Helper to extract a human-readable string message from Axios / API errors
 const extractErrorMessage = (error) => {
     if (!error) return "An unknown error occurred.";
-    
+
     // Check for network errors, CORS issues, or server down
     if (error.code === "ERR_NETWORK" || error.message?.toLowerCase().includes("network error")) {
         return "Network connection failed. Please ensure the backend server is running and CORS is configured properly.";
@@ -108,6 +108,7 @@ export default function Signup({ onLoginClick }) {
         try {
             const response = await api.get("/program-centers");
             setProgramCenters(response.data);
+            console.log("programe centers", response.data)
         } catch (err) {
             console.error("Failed to fetch program centers", err);
         }

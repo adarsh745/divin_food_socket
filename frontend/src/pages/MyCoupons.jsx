@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
-import axios from "axios";
+import React, { useState, useEffect, useCallback, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../services/api";
+import { CouponTransferContext } from "../context/CouponTransferContext";
 import { 
   Search, 
   RefreshCw, 
@@ -9,33 +11,20 @@ import {
   Calendar,
   AlertTriangle,
   Loader2,
-  Check
+  Check,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
 // API Endpoint constants
-const MY_COUPONS_ENDPOINT = "/api/sponsor/my-coupons";
-const MY_COUPONS_SUMMARY_ENDPOINT = "/api/sponsor/my-coupons/summary";
-const TRANSFER_SELECTED_ENDPOINT = "/api/sponsor/transfer-selected";
-const DOWNLOAD_LIST_ENDPOINT = "/api/sponsor/download-list";
-
-// Fallback Mock Data
-const MOCK_SUMMARY = {
-  availableCoupons: 25,
-  rewardCoupons: 4,
-  expiringSoon: 3,
-  transferredCoupons: 18,
-};
-
-const MOCK_COUPONS = [
-  { id: "FDV25001", type: "Regular", source: "Purchase", allocationDate: "2026-03-10", expiryDate: "2027-03-10", daysLeft: 250, status: "Available" },
-  { id: "FDV25002", type: "Regular", source: "Reward", allocationDate: "2026-03-10", expiryDate: "2027-03-15", daysLeft: 20, status: "Available" },
-  { id: "FDV25003", type: "Special", source: "Purchase", allocationDate: "2026-04-01", expiryDate: "2027-03-14", daysLeft: 50, status: "Scheduled" },
-  { id: "FDV25004", type: "Regular", source: "Purchase", allocationDate: "2026-03-05", expiryDate: "2027-03-17", daysLeft: 25, status: "Expiring Soon" },
-  { id: "FDV25005", type: "Regular", source: "Purchase", allocationDate: "2026-03-12", expiryDate: "2027-03-12", daysLeft: 252, status: "Available" },
-  { id: "FDV25006", type: "Special", source: "Reward", allocationDate: "2026-02-28", expiryDate: "2027-02-28", daysLeft: 234, status: "Available" },
-];
+const MY_COUPONS_ENDPOINT = "/sponsor/my-coupons";
+const MY_COUPONS_SUMMARY_ENDPOINT = "/sponsor/my-coupons/summary";
+const DOWNLOAD_LIST_ENDPOINT = "/sponsor/my-coupons/download-list";
 
 export default function MyCoupons() {
+  const navigate = useNavigate();
+  const { pendingTransferCoupons, setPendingTransferCoupons } = useContext(CouponTransferContext);
+  
   // State variables
   const [coupons, setCoupons] = useState([]);
   const [summary, setSummary] = useState({
@@ -44,6 +33,12 @@ export default function MyCoupons() {
     expiringSoon: 0,
     transferredCoupons: 0,
   });
+
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Loading & error states
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
@@ -68,44 +63,67 @@ export default function MyCoupons() {
   // Details Modal placeholder state
   const [activeCouponDetail, setActiveCouponDetail] = useState(null);
 
-  // Fetch summary and coupons list
-  const fetchData = async () => {
-    // 1. Fetch summary cards
+  // Fetch summary
+  const fetchSummary = async () => {
     setIsSummaryLoading(true);
     setSummaryError(null);
     try {
-      const res = await axios.get(MY_COUPONS_SUMMARY_ENDPOINT);
+      const res = await api.get(MY_COUPONS_SUMMARY_ENDPOINT);
+      
       if (res.data) {
         setSummary(res.data);
       }
-    } catch {
-      setSummaryError("Failed to load summary. Using mock summary data.");
-      setSummary(MOCK_SUMMARY);
+    } catch (err) {
+      setSummaryError(err.response?.data?.detail || "Failed to load summary.");
     } finally {
       setIsSummaryLoading(false);
     }
+  };
 
-    // 2. Fetch coupons table
+  // Fetch coupons table
+  const fetchCoupons = useCallback(async () => {
     setIsTableLoading(true);
     setTableError(null);
     try {
-      const res = await axios.get(MY_COUPONS_ENDPOINT);
-      if (res.data && Array.isArray(res.data)) {
-        setCoupons(res.data);
-      } else {
-        setCoupons(MOCK_COUPONS);
+      const params = new URLSearchParams();
+      params.append('page', page);
+      params.append('limit', limit);
+      if (searchId) params.append('search_id', searchId);
+      if (filterStatus) params.append('status', filterStatus);
+      if (filterSource) params.append('source', filterSource);
+      if (filterAllocationDate) params.append('allocation_date', filterAllocationDate);
+      if (filterExpiryDate) params.append('expiry_date', filterExpiryDate);
+
+      const res = await api.get(`${MY_COUPONS_ENDPOINT}?${params.toString()}`);
+      if (res.data) {
+        const pendingIds = pendingTransferCoupons.map(c => c.full_id || c.id);
+        const filtered = (res.data.data || []).filter(c => !pendingIds.includes(c.full_id || c.id));
+        setCoupons(filtered);
+        setTotal(res.data.total || 0);
+        setTotalPages(res.data.totalPages || 1);
       }
-    } catch {
-      setTableError("Failed to load coupons list. Using mock coupons data.");
-      setCoupons(MOCK_COUPONS);
+    } catch (err) {
+      setTableError(err.response?.data?.detail || "Failed to load coupons list.");
+      setCoupons([]);
     } finally {
       setIsTableLoading(false);
     }
+  }, [page, limit, searchId, filterStatus, filterSource, filterAllocationDate, filterExpiryDate, pendingTransferCoupons]);
+
+  const fetchData = () => {
+    fetchSummary();
+    fetchCoupons();
   };
 
+  // Initial load
   useEffect(() => {
-    fetchData();
+    fetchSummary();
   }, []);
+
+  // Fetch whenever filters or pagination changes
+  useEffect(() => {
+    fetchCoupons();
+  }, [fetchCoupons]);
 
   // Format date helper: "10 Mar 26"
   const formatDate = (dateStr) => {
@@ -122,45 +140,63 @@ export default function MyCoupons() {
   // Checkbox handlers
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      const allFilteredIds = filteredCoupons.map((c) => c.id);
-      setSelectedIds(allFilteredIds);
+      const allIds = coupons.map((c) => c.full_id);
+      setSelectedIds(allIds);
     } else {
       setSelectedIds([]);
     }
   };
 
-  const handleSelectRow = (id, checked) => {
+  const handleSelectRow = (full_id, checked) => {
     if (checked) {
-      setSelectedIds((prev) => [...prev, id]);
+      setSelectedIds((prev) => [...prev, full_id]);
     } else {
-      setSelectedIds((prev) => prev.filter((item) => item !== id));
+      setSelectedIds((prev) => prev.filter((item) => item !== full_id));
     }
   };
 
   // Actions
-  const handleTransferSelected = async () => {
+  const handleTransferSelected = () => {
     if (selectedIds.length === 0) return;
+    
+    // Find the full coupon objects for the selected IDs
+    const couponsToTransfer = coupons.filter(c => selectedIds.includes(c.full_id || c.id));
+    
+    // Add to pending context state
+    setPendingTransferCoupons(prev => [...prev, ...couponsToTransfer]);
+    
+    // Clear selections
+    setSelectedIds([]);
+    
+    // Navigate to transfer page
+    navigate("/coupon-transfer");
+  };
+
+  const handleDownloadList = async () => {
     setIsActionLoading(true);
-    setActionError(null);
-    setActionSuccess(null);
     try {
-      await axios.post(TRANSFER_SELECTED_ENDPOINT, { couponIds: selectedIds });
-      setActionSuccess(`Successfully transferred ${selectedIds.length} coupons!`);
-      setSelectedIds([]);
-      // Reload table data
-      fetchData();
-    } catch {
-      setActionError("Failed to transfer coupons. Simulated transfer completed locally.");
-      setActionSuccess(`Simulated transfer of ${selectedIds.length} coupons completed successfully!`);
-      setSelectedIds([]);
+      const params = new URLSearchParams();
+      if (searchId) params.append('search_id', searchId);
+      if (filterStatus) params.append('status', filterStatus);
+      if (filterSource) params.append('source', filterSource);
+      if (filterAllocationDate) params.append('allocation_date', filterAllocationDate);
+      if (filterExpiryDate) params.append('expiry_date', filterExpiryDate);
+
+      const response = await api.get(`${DOWNLOAD_LIST_ENDPOINT}?${params.toString()}`, {
+        responseType: 'blob',
+      });
       
-      // Update local state to simulate transfer
-      setCoupons((prev) => prev.filter((c) => !selectedIds.includes(c.id)));
-      setSummary((prev) => ({
-        ...prev,
-        availableCoupons: Math.max(0, prev.availableCoupons - selectedIds.length),
-        transferredCoupons: prev.transferredCoupons + selectedIds.length,
-      }));
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'my_coupons_export.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+
+      setActionSuccess("Download started successfully.");
+    } catch (err) {
+      setActionError("Failed to download CSV list.");
     } finally {
       setIsActionLoading(false);
       setTimeout(() => {
@@ -170,34 +206,9 @@ export default function MyCoupons() {
     }
   };
 
-  const handleDownloadList = async () => {
-    setIsActionLoading(true);
-    try {
-      await axios.get(DOWNLOAD_LIST_ENDPOINT);
-      setActionSuccess("Download started successfully.");
-    } catch {
-      setActionSuccess("Download list request simulated. Coupon export list CSV generated locally.");
-    } finally {
-      setIsActionLoading(false);
-      setTimeout(() => setActionSuccess(null), 4000);
-    }
-  };
-
   const handleViewDetail = (coupon) => {
     setActiveCouponDetail(coupon);
   };
-
-  // Filter coupons locally based on search and filters
-  const filteredCoupons = useMemo(() => {
-    return coupons.filter((coupon) => {
-      const matchSearch = searchId ? coupon.id.toLowerCase().includes(searchId.toLowerCase()) : true;
-      const matchStatus = filterStatus ? coupon.status === filterStatus : true;
-      const matchSource = filterSource ? coupon.source === filterSource : true;
-      const matchAllocDate = filterAllocationDate ? coupon.allocationDate === filterAllocationDate : true;
-      const matchExpiryDate = filterExpiryDate ? coupon.expiryDate === filterExpiryDate : true;
-      return matchSearch && matchStatus && matchSource && matchAllocDate && matchExpiryDate;
-    });
-  }, [coupons, searchId, filterStatus, filterSource, filterAllocationDate, filterExpiryDate]);
 
   // Pulse skeleton helper
   const SkeletonCard = () => (
@@ -247,7 +258,7 @@ export default function MyCoupons() {
         <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl flex items-center justify-between gap-3 text-sm shadow-sm animate-fade-in">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-            <span><strong className="font-semibold">Demo Notice:</strong> {summaryError}</span>
+            <span><strong className="font-semibold">Notice:</strong> {summaryError}</span>
           </div>
           <button onClick={() => setSummaryError(null)} className="text-amber-500 hover:text-amber-700 font-semibold cursor-pointer text-xs bg-transparent border-0">Dismiss</button>
         </div>
@@ -257,7 +268,7 @@ export default function MyCoupons() {
         <div className="mb-6 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl flex items-center justify-between gap-3 text-sm shadow-sm animate-fade-in">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-            <span><strong className="font-semibold">Demo Notice:</strong> {tableError}</span>
+            <span><strong className="font-semibold">Notice:</strong> {tableError}</span>
           </div>
           <button onClick={() => setTableError(null)} className="text-amber-500 hover:text-amber-700 font-semibold cursor-pointer text-xs bg-transparent border-0">Dismiss</button>
         </div>
@@ -275,65 +286,64 @@ export default function MyCoupons() {
         {/* Date Selector Header Button */}
         <button className="self-start sm:self-center border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-xs sm:text-sm flex items-center gap-2 shadow-sm font-semibold select-none cursor-pointer transition-colors">
           <Calendar className="w-4 h-4 text-gray-500" />
-          <span>May 24, 2025</span>
+          <span>{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
           <ChevronDown className="w-4 h-4 text-gray-400" />
         </button>
       </div>
 
       {/* Summary Cards */}
-     {/* Summary Cards */}
-<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-  {isSummaryLoading ? (
-    <>
-      <SkeletonCard />
-      <SkeletonCard />
-      <SkeletonCard />
-      <SkeletonCard />
-    </>
-  ) : (
-    <>
-      {/* Available Coupons */}
-      <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
-        <span className="text-[15px] text-[#D55A0A] font-semibold">
-          Available Coupons
-        </span>
-        <div className="text-3xl font-bold text-[#D55A0A] mt-2">
-          25{summary.availableCoupons}
-        </div>
-      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {isSummaryLoading ? (
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
+        ) : (
+          <>
+            {/* Available Coupons */}
+            <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
+              <span className="text-[15px] text-[#D55A0A] font-semibold">
+                Available Coupons
+              </span>
+              <div className="text-3xl font-bold text-[#D55A0A] mt-2">
+                {summary.availableCoupons}
+              </div>
+            </div>
 
-      {/* Reward Coupons */}
-      <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
-        <span className="text-[15px] text-[#D55A0A] font-semibold">
-          Reward Coupons
-        </span>
-        <div className="text-3xl font-bold text-[#D55A0A] mt-2">
-          4{summary.rewardCoupons}
-        </div>
-      </div>
+            {/* Reward Coupons */}
+            <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
+              <span className="text-[15px] text-[#D55A0A] font-semibold">
+                Reward Coupons
+              </span>
+              <div className="text-3xl font-bold text-[#D55A0A] mt-2">
+                {summary.rewardCoupons}
+              </div>
+            </div>
 
-      {/* Expiring Soon */}
-      <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
-        <span className="text-[15px] text-[#D55A0A] font-semibold">
-          Expiring Soon
-        </span>
-        <div className="text-3xl font-bold text-[#D55A0A] mt-2">
-          3{summary.expiringSoon}
-        </div>
-      </div>
+            {/* Expiring Soon */}
+            <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
+              <span className="text-[15px] text-[#D55A0A] font-semibold">
+                Expiring Soon
+              </span>
+              <div className="text-3xl font-bold text-[#D55A0A] mt-2">
+                {summary.expiringSoon}
+              </div>
+            </div>
 
-      {/* Transferred Coupons */}
-      <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
-        <span className="text-[15px] text-[#D55A0A] font-semibold">
-          Transferred Coupons
-        </span>
-        <div className="text-3xl font-bold text-[#D55A0A] mt-2">
-          18{summary.transferredCoupons}
-        </div>
+            {/* Transferred Coupons */}
+            <div className="bg-white rounded-xl border-t-4 border-[#D55A0A] p-5 shadow-sm">
+              <span className="text-[15px] text-[#D55A0A] font-semibold">
+                Transferred Coupons
+              </span>
+              <div className="text-3xl font-bold text-[#D55A0A] mt-2">
+                {summary.transferredCoupons}
+              </div>
+            </div>
+          </>
+        )}
       </div>
-    </>
-  )}
-</div>
 
       {/* Filter Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
@@ -343,7 +353,7 @@ export default function MyCoupons() {
             type="text"
             placeholder="Search Coupon ID"
             value={searchId}
-            onChange={(e) => setSearchId(e.target.value)}
+            onChange={(e) => {setSearchId(e.target.value); setPage(1);}}
             className="w-full h-11 pl-4 pr-10 border border-gray-200 rounded-lg text-sm bg-white text-gray-700  font-medium outline-none focus:border-[#D55A0A] transition-colors"
           />
           <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
@@ -353,13 +363,15 @@ export default function MyCoupons() {
         <div className="relative">
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e) => {setFilterStatus(e.target.value); setPage(1);}}
             className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors appearance-none"
           >
             <option value="">Status</option>
             <option value="Available">Available</option>
             <option value="Scheduled">Scheduled</option>
             <option value="Expiring Soon">Expiring Soon</option>
+            <option value="Transferred">Transferred</option>
+            <option value="Expired">Expired</option>
           </select>
           <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
         </div>
@@ -368,7 +380,7 @@ export default function MyCoupons() {
         <div className="relative">
           <select
             value={filterSource}
-            onChange={(e) => setFilterSource(e.target.value)}
+            onChange={(e) => {setFilterSource(e.target.value); setPage(1);}}
             className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors appearance-none"
           >
             <option value="">Source</option>
@@ -378,29 +390,25 @@ export default function MyCoupons() {
           <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
         </div>
 
-        {/* Allocation Date Picker */}
         {/* Allocation Date */}
-<div className="flex flex-col">
+        <div className="flex flex-col">
+          <input
+            type="date"
+            value={filterAllocationDate}
+            onChange={(e) => {setFilterAllocationDate(e.target.value); setPage(1);}}
+            className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors"
+          />
+        </div>
 
-  <input
-    type="date"
-    value={filterAllocationDate}
-    onChange={(e) => setFilterAllocationDate(e.target.value)}
-    className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors"
-  />
-</div>
-
-{/* Expiry Date */}
-<div className="flex flex-col">
-  
-  <input
-    type="date"
-    value={filterExpiryDate}
-    onChange={(e) => setFilterExpiryDate(e.target.value)}
-    className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors"
-  />
-</div>
-
+        {/* Expiry Date */}
+        <div className="flex flex-col">
+          <input
+            type="date"
+            value={filterExpiryDate}
+            onChange={(e) => {setFilterExpiryDate(e.target.value); setPage(1);}}
+            className="w-full h-11 px-4 border border-gray-200 rounded-lg text-sm bg-white text-gray-700 font-medium outline-none focus:border-[#D55A0A] transition-colors"
+          />
+        </div>
       </div>
 
       {/* Action Buttons Row */}
@@ -426,7 +434,7 @@ export default function MyCoupons() {
           disabled={isTableLoading || isSummaryLoading}
           className="border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 px-4 h-11 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 select-none cursor-pointer transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 text-gray-500 ${isTableLoading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-4 h-4 text-gray-500 ${isTableLoading || isSummaryLoading ? "animate-spin" : ""}`} />
           Refresh
         </button>
 
@@ -442,154 +450,170 @@ export default function MyCoupons() {
       </div>
 
       {/* Table Container */}
-    {/* Table Container */}
-{/* Table Container */}
-<div className="bg-white rounded-2xl border border-gray-300 overflow-hidden shadow-sm mb-6">
-  <div className="overflow-x-auto">
-    <table className="min-w-[980px] w-full border-collapse">
-      <thead>
-        <tr className="bg-[#D55A0A] text-white">
-          <th className="w-16 p-3 border-r border-[#C84F09] text-center rounded-tl-2xl">
-            <input
-              type="checkbox"
-              checked={
-                filteredCoupons.length > 0 &&
-                selectedIds.length === filteredCoupons.length
-              }
-              onChange={handleSelectAll}
-              className="w-5 h-5 accent-white cursor-pointer"
-            />
-          </th>
+      <div className="bg-white rounded-2xl border border-gray-300 overflow-hidden shadow-sm mb-6">
+        <div className="overflow-x-auto">
+          <table className="min-w-[980px] w-full border-collapse">
+            <thead>
+              <tr className="bg-[#D55A0A] text-white">
+                <th className="w-16 p-3 border-r border-[#C84F09] text-center rounded-tl-2xl">
+                  <input
+                    type="checkbox"
+                    checked={
+                      coupons.length > 0 &&
+                      selectedIds.length === coupons.length
+                    }
+                    onChange={handleSelectAll}
+                    className="w-5 h-5 accent-white cursor-pointer"
+                  />
+                </th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Coupon ID</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Type</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Source</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Allocation</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Expiry</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Days Left</th>
+                <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">Status</th>
+                <th className="w-16 px-4 py-3 text-center text-[15px] font-semibold rounded-tr-2xl">Action</th>
+              </tr>
+            </thead>
 
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Coupon ID
-          </th>
+            <tbody>
+              {isTableLoading ? (
+                <>
+                  <SkeletonRow />
+                  <SkeletonRow />
+                  <SkeletonRow />
+                  <SkeletonRow />
+                </>
+              ) : coupons.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan="9"
+                    className="py-10 text-center text-gray-500 font-medium"
+                  >
+                    No coupons found matching your filter criteria.
+                  </td>
+                </tr>
+              ) : (
+                coupons.map((coupon, index) => (
+                  <tr
+                    key={coupon.full_id}
+                    className={index % 2 === 0 ? "bg-[#FDF1E6]" : "bg-white"}
+                  >
+                    <td className="p-5 text-center border border-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(coupon.full_id)}
+                        onChange={(e) =>
+                          handleSelectRow(coupon.full_id, e.target.checked)
+                        }
+                        className="w-5 h-5 accent-[#D55A0A] cursor-pointer"
+                      />
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-[#4B1E10] font-semibold text-[15px]">
+                      {coupon.id}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-[15px]">
+                      {coupon.type}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-[15px]">
+                      {coupon.source}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-[15px]">
+                      {formatDate(coupon.allocationDate)}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-[15px]">
+                      {formatDate(coupon.expiryDate)}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 font-semibold text-[15px]">
+                      {coupon.daysLeft}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300">
+                      {coupon.status === "Available" && (
+                        <span className="inline-block border border-[#CFE8CF] bg-[#EDF9ED] text-[#22C55E] rounded px-3 py-1 text-sm font-semibold">
+                          Available
+                        </span>
+                      )}
+                      {coupon.status === "Scheduled" && (
+                        <span className="inline-block border border-[#F3D59A] bg-[#FFF7E6] text-[#C78A13] rounded px-3 py-1 text-sm font-semibold">
+                          Scheduled
+                        </span>
+                      )}
+                      {coupon.status === "Expiring Soon" && (
+                        <span className="inline-block border border-[#F4CACA] bg-[#FDECEC] text-[#DC2626] rounded px-3 py-1 text-sm font-semibold">
+                          Expiring Soon
+                        </span>
+                      )}
+                      {coupon.status === "Transferred" && (
+                        <span className="inline-block border border-blue-200 bg-blue-50 text-blue-600 rounded px-3 py-1 text-sm font-semibold">
+                          Transferred
+                        </span>
+                      )}
+                      {coupon.status === "Expired" && (
+                        <span className="inline-block border border-gray-200 bg-gray-50 text-gray-500 rounded px-3 py-1 text-sm font-semibold">
+                          Expired
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-5 border border-gray-300 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleViewDetail(coupon)}
+                        className="text-[#D55A0A]"
+                        title="View Details"
+                      >
+                        <Eye className="w-5 h-5 mx-auto" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        
+        {/* Pagination Controls */}
+        {!isTableLoading && totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-white">
+            <div className="text-sm text-gray-500">
+              Showing {(page - 1) * limit + 1} to {Math.min(page * limit, total)} of {total} entries
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    onClick={() => setPage(pageNum)}
+                    className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
+                      page === pageNum 
+                        ? "bg-[#D55A0A] text-white border-transparent" 
+                        : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+              </div>
 
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Type
-          </th>
-
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Source
-          </th>
-
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Allocation
-          </th>
-
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Expiry
-          </th>
-
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Days Left
-          </th>
-
-          <th className="px-4 py-3 border-r border-[#C84F09] text-left text-sm font-semibold">
-            Status
-          </th>
-
-          <th className="w-16 px-4 py-3 text-center text-[15px] font-semibold rounded-tr-2xl">
-            Action
-          </th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {isTableLoading ? (
-          <>
-            <SkeletonRow />
-            <SkeletonRow />
-            <SkeletonRow />
-            <SkeletonRow />
-          </>
-        ) : filteredCoupons.length === 0 ? (
-          <tr>
-            <td
-              colSpan="9"
-              className="py-10 text-center text-gray-500 font-medium"
-            >
-              No coupons found matching your filter criteria.
-            </td>
-          </tr>
-        ) : (
-          filteredCoupons.map((coupon, index) => (
-            <tr
-              key={coupon.id}
-              className={index % 2 === 0 ? "bg-[#FDF1E6]" : "bg-white"}
-            >
-              <td className="p-5 text-center border border-gray-300">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(coupon.id)}
-                  onChange={(e) =>
-                    handleSelectRow(coupon.id, e.target.checked)
-                  }
-                  className="w-5 h-5 accent-[#D55A0A] cursor-pointer"
-                />
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-[#4B1E10] font-semibold text-[15px]">
-                {coupon.id}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-[15px]">
-                {coupon.type}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-[15px]">
-                {coupon.source}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-[15px]">
-                {formatDate(coupon.allocationDate)}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-[15px]">
-                {formatDate(coupon.expiryDate)}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 font-semibold text-[15px]">
-                {coupon.daysLeft}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300">
-                {coupon.status === "Available" && (
-                  <span className="inline-block border border-[#CFE8CF] bg-[#EDF9ED] text-[#22C55E] rounded px-3 py-1 text-sm font-semibold">
-                    Available
-                  </span>
-                )}
-
-                {coupon.status === "Scheduled" && (
-                  <span className="inline-block border border-[#F3D59A] bg-[#FFF7E6] text-[#C78A13] rounded px-3 py-1 text-sm font-semibold">
-                    Scheduled
-                  </span>
-                )}
-
-                {coupon.status === "Expiring Soon" && (
-                  <span className="inline-block border border-[#F4CACA] bg-[#FDECEC] text-[#DC2626] rounded px-3 py-1 text-sm font-semibold">
-                    Expiring Soon
-                  </span>
-                )}
-              </td>
-
-              <td className="px-6 py-5 border border-gray-300 text-center">
-                <button
-                  type="button"
-                  onClick={() => handleViewDetail(coupon)}
-                  className="text-[#D55A0A]"
-                  title="View Details"
-                >
-                  <Eye className="w-5 h-5 mx-auto" />
-                </button>
-              </td>
-            </tr>
-          ))
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="p-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
         )}
-      </tbody>
-    </table>
-  </div>
-</div>
+      </div>
 
       {/* Bottom Info Bar */}
       <div className="bg-[#FFF5F0] border border-[#FADBD8] rounded-xl p-4 flex items-start gap-3 w-full">

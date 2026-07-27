@@ -1,7 +1,12 @@
 import AppRoutes from "./routes/AppRoutes";
+import { CouponTransferProvider } from "./context/CouponTransferContext";
 
 function App() {
-  return <AppRoutes />;
+  return (
+    <CouponTransferProvider>
+      <AppRoutes />
+    </CouponTransferProvider>
+  );
 }
 
 export default App;

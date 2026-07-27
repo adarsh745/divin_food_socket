@@ -35,10 +35,21 @@ const sidebarMenus = [
     path: "/buy-coupons",
     icon: ClipboardList,
   },
+
   {
     title: "My Coupons",
     path: "/my-coupons",
     icon: ClipboardList,
+  },
+  {
+    title: "Coupon Transfer",
+    path: "/coupon-transfer",
+    icon: ArrowRightLeft,
+  },
+  {
+    title: "Coupon Tracking",
+    path: "/coupon-tracking",
+    icon: ArrowRightLeft,
   },
 
   {
@@ -47,10 +58,15 @@ const sidebarMenus = [
     icon: Building2,
   },
   {
-    title: "Coupon Purchased List",
-    path: "/coupon-purchased-list",
+    title: "My Profile",
+    path: "/user-profile",
     icon: ClipboardList,
   },
+  // {
+  //   title: "Coupon Purchased List",
+  //   path: "/coupon-purchased-list",
+  //   icon: ClipboardList,
+  // },
   {
     title: "Transfer Coupons",
     path: "/transfer-coupons",
@@ -86,11 +102,11 @@ const sidebarMenus = [
     path: "/pos-transaction",
     icon: ChevronRight,
   },
-  {
-    title: "Sponsor Coupon History",
-    path: "/sponsor-coupon-history",
-    icon: History,
-  },
+  // {
+  //   title: "Sponsor Coupon History",
+  //   path: "/sponsor-coupon-history",
+  //   icon: History,
+  // },
   {
     title: "Facility Center",
     path: "/facility-center",
@@ -112,11 +128,11 @@ const sidebarMenus = [
     path: "/referral-n-reward-points",
     icon: Star,
   },
-  {
-    title: "Delete Account",
-    path: "/delete-account",
-    icon: ChevronRight,
-  },
+  // {
+  //   title: "Delete Account",
+  //   path: "/delete-account",
+  //   icon: ChevronRight,
+  // },
 
 ];
 
@@ -164,10 +180,12 @@ export default function Sidebar({ isOpen, onClose }) {
         "/sponsor-dashboard",
         "/buy-coupons",
         "/my-coupons",
-        "/coupon-purchased-list",
-        "/sponsor-coupon-history",
+        "/coupon-transfer",
+        "/coupon-tracking",
         "/referral-n-reward-points",
-        "/delete-account"
+        "/user-profile",
+
+
       ].includes(menu.path);
     }
     return false;

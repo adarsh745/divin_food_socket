@@ -1,65 +1,43 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8002/api/v1";
+import axios from 'axios';
 
-const api = {
-  get: async (url, options = {}) => {
-    try {
-      const res = await fetch(`${BASE_URL}${url}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          ...options.headers,
-        },
-        ...options,
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      const data = await res.json();
-      return { data };
-    } catch (error) {
-      console.warn("API GET request failed, returning fallback mock response. Error:", error);
-      // Return a proxy that acts as an array, but also contains fallback properties to prevent UI crashes
-      const fallbackTarget = [];
-      const fallbackData = new Proxy(fallbackTarget, {
-        get(target, prop, receiver) {
-          if (prop === "status") return "success";
-          if (prop === "message") return "Mock/fallback data loaded";
-          if (prop === "data") return receiver; // Self-reference, so response.data.data is also the proxy (acting as an empty array)
-          return Reflect.get(target, prop, receiver);
-        }
-      });
-      return {
-        data: fallbackData
-      };
-    }
-  },
+// Create Axios instance pointing to the FastAPI backend URL
+const api = axios.create({
+    baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8002/api/v1',
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
 
-  post: async (url, body, options = {}) => {
-    const res = await fetch(`${BASE_URL}${url}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-      body: JSON.stringify(body),
-      ...options,
-    });
-    if (!res.ok) {
-      let errorDetail = `HTTP error! status: ${res.status}`;
-      try {
-        const errData = await res.json();
-        if (errData && errData.detail) {
-          errorDetail = typeof errData.detail === 'string' ? errData.detail : JSON.stringify(errData.detail);
+// Interceptor to add Authorization header with JWT token automatically
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
         }
-      } catch (_) {}
-      const error = new Error(errorDetail);
-      // Mimic Axios response structure for error handling in UI
-      error.response = { data: { detail: errorDetail } };
-      throw error;
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
     }
-    const data = await res.json();
-    return { data };
-  }
-};
+);
+
+// Interceptor to handle global errors (e.g. 401 Unauthorized logouts)
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        // If the server returns a 401 Unauthorized, automatically clear token and reload
+        if (error.response && error.response.status === 401) {
+            const isAuthRequest = error.config.url.includes('/api/auth/');
+            const hasToken = !!localStorage.getItem('token');
+            if (!isAuthRequest && hasToken) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('auth_user');
+                window.location.reload();
+            }
+        }
+        return Promise.reject(error);
+    }
+);
 
 export default api;

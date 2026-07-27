@@ -186,6 +186,7 @@ export default function LoginPage() {
             const response = await api.post("/auth/send-otp-login", {
                 mobile_number: mobileNumber.trim(),
             });
+            console.log("otpp", response.data)
             setOtpSent(true);
             setOtpCountdown(60);
             setSuccessMessage(response.data.message || "OTP sent successfully!");
@@ -221,6 +222,7 @@ export default function LoginPage() {
                 mobile_number: mobileNumber.trim(),
                 otp: otp.trim(),
             });
+            console.log("otp is :", response.data)
 
             const data = response.data;
             const mappedRole = mapRole(data.user.role);
@@ -323,8 +325,8 @@ export default function LoginPage() {
                                 setSuccessMessage("");
                             }}
                             className={`flex-1 pb-2 text-center font-bold text-sm transition-all duration-200 border-b-2 ${loginMethod === "password"
-                                    ? "border-[#D55A0A] text-[#D55A0A]"
-                                    : "border-transparent text-gray-400 hover:text-gray-500"
+                                ? "border-[#D55A0A] text-[#D55A0A]"
+                                : "border-transparent text-gray-400 hover:text-gray-500"
                                 }`}
                         >
                             Password
@@ -337,8 +339,8 @@ export default function LoginPage() {
                                 setSuccessMessage("");
                             }}
                             className={`flex-1 pb-2 text-center font-bold text-sm transition-all duration-200 border-b-2 ${loginMethod === "otp"
-                                    ? "border-[#D55A0A] text-[#D55A0A]"
-                                    : "border-transparent text-gray-400 hover:text-gray-500"
+                                ? "border-[#D55A0A] text-[#D55A0A]"
+                                : "border-transparent text-gray-400 hover:text-gray-500"
                                 }`}
                         >
                             OTP Login
